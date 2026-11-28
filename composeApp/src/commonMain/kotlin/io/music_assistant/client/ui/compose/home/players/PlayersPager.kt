@@ -1107,7 +1107,7 @@ private fun PlayerOverflowMenu(
                                     currentPlayer.player.isPlaying,
                                 ),
                             )
-                            onPlayerSelected.invoke(playerData.player.id)
+                            // Selection follows the successful transfer response in MainDataSource.
                         },
                     )
                 }.ifEmpty {
