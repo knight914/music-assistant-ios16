@@ -934,7 +934,10 @@ class MainDataSource(
                 null -> Request.Library.removeFavorite(item.itemId, item.mediaType)
             }
             setFavoriteOverride(item, favorite)
-            apiClient.sendRequest(request).onFailure { setFavoriteOverride(item, item.favorite) }
+            apiClient.sendRequest(request).mapCatching { answer ->
+                check(!answer.json.containsKey("error_code")) { "Server rejected favorite" }
+                answer
+            }.onFailure { setFavoriteOverride(item, item.favorite) }
         }
     }
 

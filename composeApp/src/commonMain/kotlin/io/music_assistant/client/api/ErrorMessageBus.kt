@@ -21,6 +21,12 @@ class ErrorMessageBus {
 
     /** Non-suspending — safe to call from any context. */
     fun emit(message: String) {
-        channel.trySend(message)
+        val localized = if (io.music_assistant.client.utils.platformLocale().startsWith("zh", ignoreCase = true)) {
+            when (message) {
+                "The data provided is invalid or could not be processed." -> "服务器无法处理该曲目数据。服务器收藏需要曲目可解析并能加入资料库；可改用独立的「本机收藏」。"
+                else -> "服务器操作失败，请检查媒体来源、设备状态及服务端支持。"
+            }
+        } else message
+        channel.trySend(localized)
     }
 }

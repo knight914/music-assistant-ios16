@@ -122,6 +122,10 @@ import io.music_assistant.client.utils.SessionState
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
+import musicassistantclient.composeapp.generated.resources.local_favorites
+import musicassistantclient.composeapp.generated.resources.local_favorites_help
+import musicassistantclient.composeapp.generated.resources.local_favorites_empty
+import musicassistantclient.composeapp.generated.resources.local_favorites_remove
 import musicassistantclient.composeapp.generated.resources.cast_failed
 import musicassistantclient.composeapp.generated.resources.cast_failed_detail
 import musicassistantclient.composeapp.generated.resources.Res
@@ -293,6 +297,28 @@ fun MainNavigationRoot(
             confirmButton = { androidx.compose.material3.TextButton(onClick = { homeScreenViewModel.transferError.value = false }) { Text("OK") } },
         )
     }
+    var showLocalFavorites by remember { mutableStateOf(false) }
+    val localTracks by homeScreenViewModel.localFavorites.tracks.collectAsStateWithLifecycle()
+    if (showLocalFavorites) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showLocalFavorites = false },
+            title = { Text(stringResource(Res.string.local_favorites)) },
+            text = {
+                androidx.compose.foundation.lazy.LazyColumn {
+                    item { Text(stringResource(Res.string.local_favorites_help)) }
+                    if (localTracks.isEmpty()) item { Text(stringResource(Res.string.local_favorites_empty)) }
+                    items(localTracks.size) { index ->
+                        val track = localTracks[index]
+                        androidx.compose.foundation.layout.Column {
+                            androidx.compose.material3.TextButton(onClick = { homeScreenViewModel.playLocalFavorite(track); showLocalFavorites = false }) { Text(track.name + " · " + track.artist) }
+                            androidx.compose.material3.TextButton(onClick = { homeScreenViewModel.localFavorites.remove(track.provider, track.itemId) }) { Text(stringResource(Res.string.local_favorites_remove)) }
+                        }
+                    }
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { showLocalFavorites = false }) { Text("OK") } },
+        )
+    }
     var showPlayerSelection by remember { mutableStateOf(false) }
     playersState.let {
         if (it is HomeScreenViewModel.PlayersState.Data) {
@@ -304,6 +330,7 @@ fun MainNavigationRoot(
                     val playerDelays by homeScreenViewModel.playerDelays.collectAsStateWithLifecycle()
 
                     SelectPlayerSheet(
+                        onOpenLocalFavorites = { showLocalFavorites = true; showPlayerSelection = false },
                         onTransferToPlayer = { id ->
                             selectedPlayer.queueInfo?.id?.let { queueId ->
                                 homeScreenViewModel.queueAction(QueueAction.Transfer(queueId, id, selectedPlayer.player.isPlaying))

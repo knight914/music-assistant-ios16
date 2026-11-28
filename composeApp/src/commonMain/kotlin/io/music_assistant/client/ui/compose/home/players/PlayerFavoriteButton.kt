@@ -8,6 +8,9 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.runtime.collectAsState
+import musicassistantclient.composeapp.generated.resources.local_favorites_add
+import musicassistantclient.composeapp.generated.resources.local_favorites_remove
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,11 +41,21 @@ fun PlayerFavoriteButton(
     onFavoriteChange: (AppMediaItem, Boolean?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val viewModel: io.music_assistant.client.ui.compose.home.HomeScreenViewModel = org.koin.compose.viewmodel.koinViewModel()
+    val localTracks by viewModel.localFavorites.tracks.collectAsState()
+    val localTrack = item as? io.music_assistant.client.data.model.client.items.Track
+    val locallySaved = localTrack?.let { track -> localTracks.any { it.provider == track.provider && it.itemId == track.itemId } } == true
     val dislikeSupported = LocalDislikeSupported.current
     val liked = item.favorite == true
     val disliked = dislikeSupported && item.favorite == false
     var menuOpen by remember { mutableStateOf(false) }
-    Box {
+    androidx.compose.foundation.layout.Row {
+        if (localTrack != null) {
+            androidx.compose.material3.TextButton(onClick = { viewModel.localFavorites.toggle(localTrack) }) {
+                androidx.compose.material3.Text(stringResource(if (locallySaved) Res.string.local_favorites_remove else Res.string.local_favorites_add))
+            }
+        }
+        Box {
         IconButton(
             modifier = modifier,
             onClick = {
@@ -65,5 +78,6 @@ fun PlayerFavoriteButton(
                 (action as? ItemAction.SetFavorite)?.let { onFavoriteChange(item, it.favorite) }
             }
         }
+    }
     }
 }

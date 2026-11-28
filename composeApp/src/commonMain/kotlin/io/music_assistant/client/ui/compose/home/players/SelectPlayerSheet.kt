@@ -97,6 +97,7 @@ fun SelectPlayerSheet(
     onDismissRequest: () -> Unit = {},
     onMoveToPlayer: (String) -> Unit = {},
     onTransferToPlayer: (String) -> Unit = {},
+    onOpenLocalFavorites: () -> Unit = {},
     onReorder: (List<String>) -> Unit = {},
     onPlayerAction: (String, PlayerAction) -> Unit = { _, _ -> },
     hideUnavailable: Boolean = false,
@@ -128,6 +129,7 @@ fun SelectPlayerSheet(
             }
         }
         SystemAudioRoutePicker()
+        androidx.compose.material3.TextButton(onClick = onOpenLocalFavorites) { Text(stringResource(Res.string.local_favorites)) }
         var discoveryHelp by remember { mutableStateOf(false) }
         androidx.compose.material3.TextButton(onClick = { discoveryHelp = !discoveryHelp }) {
             Text(stringResource(Res.string.cast_add_device))

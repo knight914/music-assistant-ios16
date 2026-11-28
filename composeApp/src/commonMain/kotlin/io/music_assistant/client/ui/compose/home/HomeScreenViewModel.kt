@@ -521,6 +521,12 @@ class HomeScreenViewModel(
 
     fun playerAction(data: PlayerData, action: PlayerAction) = dataSource.playerAction(data, action)
     val transferError = dataSource.transferError
+    val localFavorites = io.music_assistant.client.data.LocalTrackFavorites(io.music_assistant.client.settings.provideSettings())
+    fun playLocalFavorite(track: io.music_assistant.client.data.LocalFavoriteTrack) {
+        dataSource.selectedPlayer?.queueOrPlayerId?.let { target ->
+            playDispatcher.play(PlayRequest(target, listOf(track.uri), io.music_assistant.client.data.model.client.QueueOption.PLAY))
+        }
+    }
     fun queueAction(action: QueueAction) = dataSource.queueAction(action)
     fun setSleepTimer(playerId: String, seconds: Int) =
         dataSource.setSleepTimer(playerId, seconds)
