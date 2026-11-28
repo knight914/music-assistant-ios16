@@ -121,25 +121,38 @@ fun SelectPlayerSheet(
     ) {
         var transferMode by remember { mutableStateOf(false) }
         var showGroupSettings by remember { mutableStateOf<String?>(null) }
-        Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Text(stringResource(Res.string.cast_title), modifier = Modifier.padding(horizontal = 16.dp))
-        Text(stringResource(Res.string.cast_current, selectedPlayer.player.name), modifier = Modifier.padding(horizontal = 16.dp))
-        Column {
-            androidx.compose.material3.TextButton(onClick = { transferMode = false }) {
-                Text((if (!transferMode) "✓ " else "") + stringResource(Res.string.cast_control_only))
+        // One adaptive header: never reserve 240+dp before the device/member list.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val headerLimit = (maxHeight * 0.30f).coerceIn(120.dp, 220.dp)
+        Column(Modifier.fillMaxWidth().heightIn(max = headerLimit)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("输出与控制", style = MaterialTheme.typography.titleLarge)
+            Text("当前控制：" + selectedPlayer.player.name, style = MaterialTheme.typography.titleMedium)
+            Text("控制目标不代表已确认出声。仅控制不会移动音乐；转移由服务器确认后更新。",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilterChip(selected = !transferMode, onClick = { transferMode = false },
+                    label = { Text("仅控制设备") })
+                androidx.compose.material3.FilterChip(selected = transferMode, onClick = { transferMode = true },
+                    enabled = selectedPlayer.queueInfo != null, label = { Text("转移音乐") })
             }
-            androidx.compose.material3.TextButton(onClick = { transferMode = true }, enabled = selectedPlayer.queueInfo != null) {
-                Text((if (transferMode) "✓ " else "") + stringResource(Res.string.cast_move_queue))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.TextButton(onClick = {
+                    showGroupSettings = if (showGroupSettings == null) (selectedPlayer.parentBind?.id ?: selectedPlayer.playerId) else null
+                }) { Text(if (showGroupSettings == null) "展开组成员" else "返回设备列表") }
+                var showAirPlay by remember { mutableStateOf(false) }
+                androidx.compose.material3.TextButton(onClick = { showAirPlay = !showAirPlay }) { Text("系统 AirPlay") }
+                if (showAirPlay) androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { showAirPlay = false }, title = { Text("系统 AirPlay · 手机音频") },
+                    text = { Column { Text("只转发手机本地音频，不转移 MA 远端队列，也不切换当前 MA 控制目标。"); SystemAudioRoutePicker() } },
+                    confirmButton = { androidx.compose.material3.TextButton(onClick = { showAirPlay = false }) { Text("关闭") } },
+                )
             }
+            var discoveryHelp by remember { mutableStateOf(false) }
+            androidx.compose.material3.TextButton(onClick = { discoveryHelp = !discoveryHelp }) { Text("设备来源与添加说明") }
+            if (discoveryHelp) Text(stringResource(Res.string.cast_discovery_help), style = MaterialTheme.typography.bodySmall)
         }
-        SystemAudioRoutePicker()
-        Text("歌单", style = MaterialTheme.typography.titleMedium)
-        androidx.compose.material3.OutlinedButton(onClick = { showGroupSettings = (selectedPlayer.parentBind?.id ?: selectedPlayer.playerId) }, modifier = Modifier.fillMaxWidth()) { Text("组成员 · 管理与音量控制") }
-        var discoveryHelp by remember { mutableStateOf(false) }
-        androidx.compose.material3.TextButton(onClick = { discoveryHelp = !discoveryHelp }) {
-            Text(stringResource(Res.string.cast_add_device))
-        }
-        if (discoveryHelp) Text(stringResource(Res.string.cast_discovery_help), modifier = Modifier.padding(16.dp))
         }
         val groupPlayer = showGroupSettings?.let { players.byId(it) }
 
@@ -187,7 +200,7 @@ private fun PlayerLayout(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                stringResource(Res.string.players_title),
+                "MA 设备 · " + if (players.isEmpty()) "暂无设备" else "选择控制目标",
                 style = MaterialTheme.typography.titleMedium,
             )
 
@@ -275,6 +288,7 @@ private fun GroupLayout(
                 playerDelays = playerDelays,
                 onAdjustPlayerDelay = onAdjustPlayerDelay,
                 canLeaveGroup = canLeaveGroup,
+                showPivotVolume = false,
             )
         }
     }
@@ -404,7 +418,7 @@ private fun PlayerSelection(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = if (item.isLocal) "MA · " + item.player.provider.substringBefore("--") else item.player.provider.substringBefore("--"),
+                            text = friendlyPlayerSource(item),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -476,4 +490,20 @@ private fun PlayerSelection(
             }
         }
     }
+}
+
+/** Friendly labels retain raw provider attribution instead of hiding the actual source. */
+internal fun friendlyPlayerSource(item: PlayerData): String {
+    val provider = item.player.provider.substringBefore("--")
+    val label = when {
+        item.isLocal -> "本机播放器"
+        item.player.isGrouped -> "MA 播放组"
+        provider.contains("airplay", ignoreCase = true) -> "MA AirPlay 设备"
+        provider.contains("chromecast", ignoreCase = true) -> "Google Cast 设备"
+        provider.contains("sonos", ignoreCase = true) -> "Sonos 音箱"
+        provider.contains("dlna", ignoreCase = true) -> "DLNA 设备"
+        provider.contains("sendspin", ignoreCase = true) -> "Sendspin 播放器"
+        else -> "MA 播放设备"
+    }
+    return "$label · $provider"
 }

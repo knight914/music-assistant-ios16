@@ -114,6 +114,7 @@ fun GroupSettings(
     playerDelays: Map<String, PlayerDelay> = emptyMap(),
     onAdjustPlayerDelay: (String, Int) -> Unit = { _, _ -> },
     canLeaveGroup: Boolean = false,
+    showPivotVolume: Boolean = true,
 ) {
     var openPanel by remember { mutableStateOf<OpenPanel?>(null) }
 
@@ -142,7 +143,7 @@ fun GroupSettings(
                         icon = player.iconRes(),
                         isEnabled = true,
                         name = pivot.name,
-                        volume = if (pivot.isGroup) {
+                        volume = if (!showPivotVolume) null else if (pivot.isGroup) {
                             pivot.groupVolume?.let { groupVolumeControl(pivot, playerAction) }
                         } else {
                             pivot.volumeLevel?.let {
