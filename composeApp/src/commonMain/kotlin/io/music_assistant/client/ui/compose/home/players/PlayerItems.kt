@@ -336,6 +336,7 @@ fun FullPlayerItem(
     navigateToItem: (AppMediaItem) -> Unit = {},
     // The chooser for a multi-artist track lives in the dialog host, outside the pager.
     onChooseArtist: () -> Unit = {},
+    volumeContent: @Composable () -> Unit = {},
 ) {
     val currentMedia = item.player.currentMedia
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -351,27 +352,25 @@ fun FullPlayerItem(
 
     // Short viewports and accessibility text can scroll rather than losing controls below the queue.
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-    val scrollControls = maxHeight < 600.dp || density.fontScale > 1.3f
+    // Artwork follows width, not remaining weighted height. Scroll only when the natural
+    // content exceeds the viewport (remote volume and accessibility must not shrink it).
+    val artworkSize = minOf((maxWidth - FULL_PLAYER_HORIZONTAL_PADDING * 2).coerceAtLeast(0.dp), 500.dp)
     val controlsScrollState = rememberScrollState()
     // Do not add padding here - title/subtitle should be full width.
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .conditional(scrollControls) { verticalScroll(controlsScrollState) }
+            .verticalScroll(controlsScrollState)
             .conditional(horizontalFold != null) {
                 onGloballyPositioned { topInWindow = with(density) { it.positionInWindow().y.toDp() } }
             },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
+            modifier = Modifier
+                .size(artworkMaxHeight?.let { minOf(artworkSize, it) } ?: artworkSize)
                 .testTag(FullPlayerSemantics.ARTWORK_TAG)
-                .conditional(!scrollControls) { weight(1f, fill = false) }
-                .conditional(scrollControls) { heightIn(max = 160.dp) }
-                .then(artworkMaxHeight?.let { Modifier.heightIn(max = it) } ?: Modifier)
-                .aspectRatio(1f)
-                .heightIn(max = 500.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(colors.dominant.alphaOn(currentMedia != null)),
             contentAlignment = Alignment.Center,
@@ -848,7 +847,7 @@ fun FullPlayerItem(
             }            },
         )
 
-
+        Box(Modifier.fillMaxWidth().testTag("full-player-volume")) { volumeContent() }
     }
 }
 

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
@@ -76,11 +78,11 @@ fun PlayerControls(
     val skipForwardEnabled = transport.skipForwardEnabled
     BoxWithConstraints(modifier) {
     val resolvedMainSize = if (showAdditionalButtons) minOf(mainButtonSize, maxWidth / 5) else mainButtonSize
-    val smallButtonSize = if (showAdditionalButtons) minOf(40.dp, (maxWidth - resolvedMainSize) / 4) else maxOf(48.dp, (mainButtonSize.value * 0.6).dp)
+    val smallButtonSize = if (showAdditionalButtons) minOf(52.dp, (maxWidth - resolvedMainSize) / 4) else maxOf(48.dp, (mainButtonSize.value * 0.6).dp)
     Row(
         modifier = Modifier
-            .wrapContentSize(),
-        horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showAdditionalButtons) {
@@ -124,7 +126,7 @@ fun PlayerControls(
         if (playerData.pendingPlay && !player.isPlaying) {
             IconButton(
                 modifier = Modifier
-                    .size(resolvedMainSize),
+                    .size(resolvedMainSize).testTag("primary-play"),
                 onClick = { playerAction(playerData, PlayerAction.Pause) },
                 enabled = playerEnabled && buttonsEnabled,
             ) {
@@ -137,7 +139,7 @@ fun PlayerControls(
         } else {
             // The ring is a sibling, not part of the button: the button is dimmed while the
             // queue is empty, which is exactly when a first play request is in flight.
-            Box(contentAlignment = Alignment.Center) {
+            Box(Modifier.testTag("primary-play"), contentAlignment = Alignment.Center) {
                 ActionButton(
                     icon = when {
                         showStop -> StopIcon

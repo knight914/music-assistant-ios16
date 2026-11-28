@@ -8,6 +8,7 @@ on:
       - fix/provider-discovery-cast-v60-20261128
       - fix/player-cast-layout-v63-20261128
       - fix/player-groups-history-v65-20261128
+      - fix/player-cover-sevenkeys-v67-20261128
 permissions:
   contents: read
 concurrency:
