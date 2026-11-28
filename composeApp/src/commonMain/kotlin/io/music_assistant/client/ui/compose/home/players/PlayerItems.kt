@@ -352,11 +352,12 @@ fun FullPlayerItem(
     // Short viewports and accessibility text can scroll rather than losing controls below the queue.
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
     val scrollControls = maxHeight < 600.dp || density.fontScale > 1.3f
+    val controlsScrollState = rememberScrollState()
     // Do not add padding here - title/subtitle should be full width.
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .conditional(scrollControls) { verticalScroll(rememberScrollState()) }
+            .conditional(scrollControls) { verticalScroll(controlsScrollState) }
             .conditional(horizontalFold != null) {
                 onGloballyPositioned { topInWindow = with(density) { it.positionInWindow().y.toDp() } }
             },
