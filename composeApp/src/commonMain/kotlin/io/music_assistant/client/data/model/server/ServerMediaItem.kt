@@ -20,6 +20,7 @@ data class ServerMediaItem(
     @SerialName("provider") val provider: String,
     @SerialName("name") val name: String,
     @SerialName("translation_key") val translationKey: String? = null,
+    @SerialName("available") val available: Boolean? = null,
     @SerialName("provider_mappings") val providerMappings: List<ProviderMapping>? = null,
     @SerialName("metadata") val metadata: ServerMetadata? = null,
     @SerialName("favorite") val favorite: Boolean? = null,

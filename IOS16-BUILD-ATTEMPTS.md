@@ -11,3 +11,5 @@ Each new compilation push increments CFBundleVersion; failed builds consume thei
 | 59 | 2026-11-28 | Remove optimistic destination selection from transfer menu itself: destination now changes exclusively on accepted API response, retaining source on failure | New full macOS build; 58 remains an independent test/compiler attempt, not rerun. |
 
 | 65 | 2026-11-28 | Restore responsive first-version seven-key full player shared by phone/remote/group, keep compact player shared transport; move Stop/local favorites to overflow; cast playlists and group controls; authenticated-user server playback history with real ItemMapping contract | New branch fix/player-groups-history-v65-20261128. Read-only installed server source inspected. Added real JSON/group wire and production Compose layout tests. No device write tests/install. |
+
+| 66 | 2026-11-28 | Build65 run 46154063439 failed compile: ServerMediaItem missing ItemMapping.available (the existing available belonged to ProviderMapping). Add nullable DTO field confirmed by installed server source; no behavioral rollback | New compile on same task feature branch, never rerun 65. |
