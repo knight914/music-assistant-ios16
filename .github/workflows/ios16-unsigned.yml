@@ -12,6 +12,7 @@ on:
       - fix/history-mini-native-airplay-v70-20261128
       - fix/player-evidence-lyrics-theme-v74-20261129
       - fix/sidebar-pencil-v75-20261129
+      - fix/sidebar-pencil-v76-20261129
 permissions:
   contents: read
 concurrency:

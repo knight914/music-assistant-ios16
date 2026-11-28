@@ -413,6 +413,7 @@ private fun SidebarSections(
                                 Text(it.label)
                                 if (it.editable && editState?.isEditing == true) {
                                     Checkbox(
+                                        modifier = Modifier.testTag("sidebar-edit-checkbox-${it.id}"),
                                         checked = editState.isItemEnabled(it.id),
                                         onCheckedChange = { checked ->
                                             editState.setItemEnabled(it.id, checked)

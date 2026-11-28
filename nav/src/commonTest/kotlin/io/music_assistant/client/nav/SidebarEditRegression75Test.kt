@@ -31,8 +31,11 @@ class SidebarEditRegression75Test {
         waitForIdle()
         runOnIdle { generation++ } // navigationItems recreates callbacks every recomposition
         onNodeWithTag("sidebar-edit-toggle").performClick()
-        onNodeWithText("Artists").assertExists() // hidden item appears only in editing mode
+        onNodeWithTag("sidebar-edit-checkbox-artists").assertIsOff().performClick()
+        onNodeWithTag("sidebar-edit-checkbox-artists").assertIsOn()
+        runOnIdle { generation++ }
+        onNodeWithTag("sidebar-edit-checkbox-artists").assertIsOn()
         onNodeWithTag("sidebar-edit-toggle").performClick()
-        runOnIdle { assertEquals(listOf("albums"), submitted) }
+        runOnIdle { assertEquals(listOf("albums", "artists"), submitted) }
     }
 }
