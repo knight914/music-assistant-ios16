@@ -1,5 +1,8 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -94,6 +97,7 @@ import io.music_assistant.client.utils.conditional
 import io.music_assistant.client.utils.formatDuration
 import io.music_assistant.sendspin.api.PlayerState
 import kotlinx.coroutines.flow.Flow
+import musicassistantclient.composeapp.generated.resources.action_stop
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_go_to_artist
 import musicassistantclient.composeapp.generated.resources.action_go_to_track
@@ -345,10 +349,14 @@ fun FullPlayerItem(
     var topInWindow by remember { mutableStateOf(0.dp) }
     val artworkMaxHeight = horizontalFold?.let { (it.start - topInWindow).coerceAtLeast(0.dp) }
 
+    // Short viewports and accessibility text can scroll rather than losing controls below the queue.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    val scrollControls = maxHeight < 600.dp || density.fontScale > 1.3f
     // Do not add padding here - title/subtitle should be full width.
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
+            .conditional(scrollControls) { verticalScroll(rememberScrollState()) }
             .conditional(horizontalFold != null) {
                 onGloballyPositioned { topInWindow = with(density) { it.positionInWindow().y.toDp() } }
             },
@@ -358,7 +366,8 @@ fun FullPlayerItem(
         Box(
             modifier = Modifier.padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
                 .testTag(FullPlayerSemantics.ARTWORK_TAG)
-                .weight(1f, fill = false)
+                .conditional(!scrollControls) { weight(1f, fill = false) }
+                .conditional(scrollControls) { heightIn(max = 160.dp) }
                 .then(artworkMaxHeight?.let { Modifier.heightIn(max = it) } ?: Modifier)
                 .aspectRatio(1f)
                 .heightIn(max = 500.dp)
@@ -780,6 +789,16 @@ fun FullPlayerItem(
         // Favorite flag lives on the queue's current Track, not on the lightweight
         // `currentMedia`, so the heart reads from there.
         val currentTrack = item.queueInfo?.currentItem?.track as? AppMediaItem
+        // Three transport keys own their row: no labels or auxiliary buttons can displace Next.
+        PlayerControls(
+            modifier = Modifier.fillMaxWidth(),
+            playerData = item,
+            playerAction = playerAction,
+            mainButtonSize = 60.dp,
+            showAdditionalButtons = false,
+            tint = controlTint,
+            chapterProgressEnabled = chapterProgressEnabled,
+        )
         val favoriteSlot = 48.dp // Material IconButton size; mirrored by the trailing spacer.
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING),
@@ -810,13 +829,8 @@ fun FullPlayerItem(
             } else {
                 Spacer(Modifier.size(favoriteSlot)) // keep controls centered when heart is hidden
             }
-            PlayerControls(
-                playerData = item,
-                playerAction = playerAction,
-                mainButtonSize = 60.dp,
-                tint = controlTint,
-                chapterProgressEnabled = chapterProgressEnabled,
-            )
+            // The secondary transport row retains shuffle/repeat or spoken-content seek.
+            PlayerSecondaryControls(item, playerAction, controlTint)
             // Mirrors the heart slot: lyrics button when available, else a spacer
             // so the transport controls stay centered.
             if (lyricsAvailable) {
@@ -840,7 +854,27 @@ fun FullPlayerItem(
                 Spacer(Modifier.size(favoriteSlot))
             }
         }
+        // A bounded independent row keeps a long localized device-favorite label off the controls.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (currentTrack != null) {
+                LocalPlayerFavoriteButton(currentTrack, Modifier.weight(1f))
+            }
+            androidx.compose.material3.TextButton(
+                onClick = { playerAction(item, PlayerAction.Stop) },
+                enabled = item.player.canPlay && !item.player.isAnnouncing &&
+                    (item.player.isPlaying || item.queueInfo?.currentItem != null),
+            ) {
+                Text(org.jetbrains.compose.resources.stringResource(musicassistantclient.composeapp.generated.resources.Res.string.action_stop))
+            }
+        }
+
     }
+}
+
 }
 
 private val FULL_PLAYER_HORIZONTAL_PADDING = 16.dp

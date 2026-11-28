@@ -41,21 +41,11 @@ fun PlayerFavoriteButton(
     onFavoriteChange: (AppMediaItem, Boolean?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val viewModel: io.music_assistant.client.ui.compose.home.HomeScreenViewModel = org.koin.compose.viewmodel.koinViewModel()
-    val localTracks by viewModel.localFavorites.tracks.collectAsState()
-    val localTrack = item as? io.music_assistant.client.data.model.client.items.Track
-    val locallySaved = localTrack?.let { track -> localTracks.any { it.provider == track.provider && it.itemId == track.itemId } } == true
     val dislikeSupported = LocalDislikeSupported.current
     val liked = item.favorite == true
     val disliked = dislikeSupported && item.favorite == false
     var menuOpen by remember { mutableStateOf(false) }
-    androidx.compose.foundation.layout.Row {
-        if (localTrack != null) {
-            androidx.compose.material3.TextButton(onClick = { viewModel.localFavorites.toggle(localTrack) }) {
-                androidx.compose.material3.Text(stringResource(if (locallySaved) Res.string.local_favorites_remove else Res.string.local_favorites_add))
-            }
-        }
-        Box {
+    Box {
         IconButton(
             modifier = modifier,
             onClick = {
@@ -79,5 +69,16 @@ fun PlayerFavoriteButton(
             }
         }
     }
+}
+
+/** Device-only persistence is deliberately separate from the server heart and transport row. */
+@Composable
+fun LocalPlayerFavoriteButton(item: AppMediaItem, modifier: Modifier = Modifier) {
+    val track = item as? io.music_assistant.client.data.model.client.items.Track ?: return
+    val viewModel: io.music_assistant.client.ui.compose.home.HomeScreenViewModel = org.koin.compose.viewmodel.koinViewModel()
+    val tracks by viewModel.localFavorites.tracks.collectAsState()
+    val saved = tracks.any { it.provider == track.provider && it.itemId == track.itemId }
+    androidx.compose.material3.TextButton(modifier = modifier, onClick = { viewModel.localFavorites.toggle(track) }) {
+        androidx.compose.material3.Text(stringResource(if (saved) Res.string.local_favorites_remove else Res.string.local_favorites_add))
     }
 }

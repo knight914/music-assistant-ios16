@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -118,9 +121,10 @@ fun SelectPlayerSheet(
         dragHandle = { SheetHandle(onClose = onDismissRequest) },
     ) {
         var transferMode by remember { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Text(stringResource(Res.string.cast_title), modifier = Modifier.padding(horizontal = 16.dp))
         Text(stringResource(Res.string.cast_current, selectedPlayer.player.name), modifier = Modifier.padding(horizontal = 16.dp))
-        Row {
+        Column {
             androidx.compose.material3.TextButton(onClick = { transferMode = false }) {
                 Text((if (!transferMode) "✓ " else "") + stringResource(Res.string.cast_control_only))
             }
@@ -135,6 +139,7 @@ fun SelectPlayerSheet(
             Text(stringResource(Res.string.cast_add_device))
         }
         if (discoveryHelp) Text(stringResource(Res.string.cast_discovery_help), modifier = Modifier.padding(16.dp))
+        }
         var showGroupSettings by remember { mutableStateOf<String?>(null) }
         val groupPlayer = showGroupSettings?.let { players.byId(it) }
 
@@ -175,7 +180,7 @@ private fun PlayerLayout(
     hideUnavailable: Boolean,
     onToggleHideUnavailable: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxHeight()) {
+    Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -217,7 +222,7 @@ private fun PlayerLayout(
             }
         }
 
-        Box(modifier = Modifier.padding(16.dp).nestedScroll(SheetStaysOnContentScroll)) {
+        Box(modifier = Modifier.weight(1f).padding(16.dp).nestedScroll(SheetStaysOnContentScroll)) {
             PlayerSelection(
                 players = shownPlayers,
                 selectedPlayer = selectedPlayer,
@@ -359,7 +364,7 @@ private fun PlayerSelection(
             ) {
                 Row(
                     modifier = Modifier
-                        .height(56.dp)
+                        .heightIn(min = 72.dp)
                         .fillMaxWidth()
                         .clip(shape = plateShape)
                         .background(color = backgroundColor)
@@ -390,16 +395,22 @@ private fun PlayerSelection(
                         contentDescription = null,
                     )
 
-                    Text(
-                        text = item.player.name,
-                        modifier = Modifier
-                            .padding(start = 8.dp)
-                            .weight(1f)
-                            .alphaOn(!dormant),
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column(Modifier.padding(start = 8.dp).weight(1f).padding(vertical = 8.dp)) {
+                        Text(
+                            text = item.player.name,
+                            modifier = Modifier.alphaOn(!dormant),
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = if (item.isLocal) "MA · " + item.player.provider.substringBefore("--") else item.player.provider.substringBefore("--"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
 
                     if (item.player.isPlaying || item.player.isAnnouncing) {
                         NowPlayingIcon(

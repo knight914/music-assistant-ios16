@@ -73,11 +73,11 @@ fun PlayerControls(
     val isLiveInput = queue?.currentItem?.track is AudioSource
     val showStop = transport.showStop
     val skipForwardEnabled = transport.skipForwardEnabled
-    val smallButtonSize = (mainButtonSize.value * 0.6).dp
+    val smallButtonSize = maxOf(48.dp, (mainButtonSize.value * 0.6).dp)
     Row(
         modifier = modifier
             .wrapContentSize(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showAdditionalButtons) {
@@ -162,15 +162,6 @@ fun PlayerControls(
                         strokeWidth = 2.dp,
                     )
                 }
-            }
-        }
-
-        if (showAdditionalButtons && !showStop) {
-            androidx.compose.material3.TextButton(
-                onClick = { playerAction(playerData, PlayerAction.Stop) },
-                enabled = playerEnabled && (player.isPlaying || queue?.currentItem != null),
-            ) {
-                androidx.compose.material3.Text(stringResource(Res.string.action_stop), color = tint)
             }
         }
 
@@ -305,4 +296,35 @@ internal fun PlayerData.transportState(chapterProgressEnabled: Boolean): Transpo
         showStop = player.isPlaying && !canPauseContent,
         skipForwardEnabled = skipForwardEnabled,
     )
+}
+
+/** Tools never share the core three-key row. All touch targets are at least 48dp. */
+@Composable
+internal fun PlayerSecondaryControls(
+    data: PlayerData,
+    action: (PlayerData, PlayerAction) -> Unit,
+    tint: Color,
+) {
+    val queue = data.queueInfo ?: return
+    val enabled = data.transportState(true).let { it.playerEnabled && it.buttonsEnabled }
+    val spoken = queue.currentItem?.track.isLongFormSpokenContent
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ActionButton(
+            icon = if (spoken) Icons.Rounded.Replay10 else if (queue.shuffleEnabled) ShuffleOnIcon else ShuffleOffIcon,
+            size = 48.dp, tint = tint,
+            enabled = enabled && (spoken || (!queue.isDynamicPlaylist && queue.currentItem?.track !is AudioSource)),
+        ) { action(data, if (spoken) PlayerAction.SeekBy(-LongFormSeekDefaults.BACK_SECONDS) else PlayerAction.ToggleShuffle(queue.shuffleEnabled)) }
+        ActionButton(
+            icon = if (spoken) Icons.Rounded.Forward30 else when (queue.repeatMode) {
+                RepeatMode.ONE -> RepeatOneIcon
+                RepeatMode.ALL -> RepeatOnIcon
+                else -> RepeatOffIcon
+            },
+            size = 48.dp, tint = tint,
+            enabled = enabled && (spoken || (queue.repeatMode != null && !queue.isDynamicPlaylist && queue.currentItem?.track !is AudioSource)),
+        ) {
+            if (spoken) action(data, PlayerAction.SeekBy(LongFormSeekDefaults.FORWARD_SECONDS))
+            else queue.repeatMode?.let { action(data, PlayerAction.ToggleRepeatMode(it)) }
+        }
+    }
 }
