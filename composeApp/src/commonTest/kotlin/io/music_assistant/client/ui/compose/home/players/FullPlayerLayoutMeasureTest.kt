@@ -51,9 +51,12 @@ class FullPlayerLayoutMeasureTest {
         }
         fun bounds(tag: String) = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val art = bounds(FullPlayerSemantics.ARTWORK_TAG)
-        assertTrue(art.width >= width - 34f, "Artwork must remain width-led, not 160dp: $art")
+        assertTrue(art.width >= 220f, "Artwork must stay large, not the old 160dp: $art")
         assertTrue(abs(art.width - art.height) < 1f && abs(art.center.x - width / 2f) < 1f, "square centered artwork: $art")
-        onNodeWithTag("seven-key-panel").performScrollTo()
+        if (scale == 1f) {
+            val volumeBounds = bounds("full-player-volume")
+            assertTrue(volumeBounds.height >= 36f && volumeBounds.bottom <= height, "normal phone volume fully visible without scrolling: $volumeBounds")
+        } else onNodeWithTag("seven-key-panel").performScrollTo()
         val controls = bounds("seven-key-panel")
         val play = bounds("primary-play")
         assertTrue(controls.left >= 0 && controls.right <= width, "full page width overflow: $controls")

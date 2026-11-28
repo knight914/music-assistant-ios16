@@ -141,13 +141,7 @@ fun SelectPlayerSheet(
                 androidx.compose.material3.TextButton(onClick = {
                     showGroupSettings = if (showGroupSettings == null) (selectedPlayer.parentBind?.id ?: selectedPlayer.playerId) else null
                 }) { Text(if (showGroupSettings == null) "展开组成员" else "返回设备列表") }
-                var showAirPlay by remember { mutableStateOf(false) }
-                androidx.compose.material3.TextButton(onClick = { showAirPlay = !showAirPlay }) { Text("系统 AirPlay") }
-                if (showAirPlay) androidx.compose.material3.AlertDialog(
-                    onDismissRequest = { showAirPlay = false }, title = { Text("系统 AirPlay · 手机音频") },
-                    text = { Column { Text("只转发手机本地音频，不转移 MA 远端队列，也不切换当前 MA 控制目标。"); SystemAudioRoutePicker() } },
-                    confirmButton = { androidx.compose.material3.TextButton(onClick = { showAirPlay = false }) { Text("关闭") } },
-                )
+                SystemAudioRoutePicker()
             }
             var discoveryHelp by remember { mutableStateOf(false) }
             androidx.compose.material3.TextButton(onClick = { discoveryHelp = !discoveryHelp }) { Text("设备来源与添加说明") }

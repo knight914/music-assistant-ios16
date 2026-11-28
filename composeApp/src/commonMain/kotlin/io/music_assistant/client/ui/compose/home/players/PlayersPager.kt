@@ -587,7 +587,7 @@ private fun BoundPlayerInfo(
 }
 
 @Composable
-private fun ExpandedPlayerPage(
+internal fun ExpandedPlayerPage(
     player: PlayerData,
     colors: PlayerColors,
     onSelectPlayer: () -> Unit,
@@ -863,7 +863,7 @@ private fun ExpandedPlayerPage(
                         CollapsibleQueue(
                             onAddToPlaylist = onAddToPlaylist,
                             onStartEndlessMix = onStartEndlessMix,
-                            modifier = Modifier
+                            modifier = Modifier.testTag("page-queue")
                                 .conditional(
                                     condition = isQueueExpanded,
                                     ifTrue = {

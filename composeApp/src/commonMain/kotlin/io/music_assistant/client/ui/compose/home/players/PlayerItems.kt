@@ -150,6 +150,12 @@ fun CompactPlayerItem(
         }
     }
 
+    // Reuse metadata/LRC and the queue's event-driven clock; no extra network polling.
+    val lyricTrack = item.queueInfo?.currentItem?.track as? io.music_assistant.client.data.model.client.items.Track
+    val lyricPosition by (livePositionFlow ?: kotlinx.coroutines.flow.flowOf(item.queueInfo?.elapsedTime ?: 0.0))
+        .collectAsStateWithLifecycle(initialValue = item.queueInfo?.elapsedTime ?: 0.0)
+    val currentLyric = compactLyric(lyricTrack?.lyrics, lyricPosition)
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -206,6 +212,7 @@ fun CompactPlayerItem(
             val marqueeFade = 16.dp
             Column(
                 modifier = Modifier
+                    .weight(1f)
                     .clearAndSetSemantics {
                         contentDescription = trackContentDescription
                     },
@@ -226,7 +233,7 @@ fun CompactPlayerItem(
                 )
                 // Powered off: no subtitle line.
                 if (!poweredOff) {
-                    (chapterName ?: currentMedia?.subtitle)?.let {
+                    (currentLyric ?: chapterName ?: currentMedia?.subtitle)?.let {
                         Text(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -269,12 +276,13 @@ fun CompactPlayerItem(
         } else {
             if (!transportOnBar) {
                 PlayerControls(
+                    modifier = Modifier.size(width = 120.dp, height = 48.dp),
                     playerData = item,
                     playerAction = playerAction,
-                    showAdditionalButtons = showAdditionalControls,
-                    mainButtonSize = 48.dp,
+                    showAdditionalButtons = false,
+                    mainButtonSize = 40.dp,
                     showSkip = true,
-                    showSkipBack = onSelectPlayer != null,
+                    showSkipBack = true,
                     tint = colors.controlTint,
                     chapterProgressEnabled = chapterProgressEnabled,
                 )
@@ -283,7 +291,7 @@ fun CompactPlayerItem(
 
         if (onSelectPlayer != null) {
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier,
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End,
             ) {
@@ -355,7 +363,13 @@ fun FullPlayerItem(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
     // Artwork follows width, not remaining weighted height. Scroll only when the natural
     // content exceeds the viewport (remote volume and accessibility must not shrink it).
-    val artworkSize = minOf((maxWidth - FULL_PLAYER_HORIZONTAL_PADDING * 2).coerceAtLeast(0.dp), 500.dp)
+    // maxHeight comes from the real page AFTER target/chips, queue and safe insets.
+    // Reserve the compact text/timeline/transport/volume stack on ordinary phones.
+    // Accessibility and exceptionally short screens retain the scroll fallback.
+    val fontScale = density.fontScale
+    val stackBudget = 270.dp * maxOf(1f, fontScale)
+    val availableArt = if (maxHeight.value.isFinite()) (maxHeight - stackBudget).coerceAtLeast(220.dp) else 500.dp
+    val artworkSize = minOf((maxWidth - FULL_PLAYER_HORIZONTAL_PADDING * 2).coerceAtLeast(0.dp), availableArt, 500.dp)
     val controlsScrollState = rememberScrollState()
     // Do not add padding here - title/subtitle should be full width.
     Column(
@@ -372,6 +386,7 @@ fun FullPlayerItem(
             modifier = Modifier
                 .size(artworkMaxHeight?.let { minOf(artworkSize, it) } ?: artworkSize)
                 .testTag(FullPlayerSemantics.ARTWORK_TAG)
+                .clickable(enabled = lyricsAvailable, onClick = onLyricsClick)
                 .clip(RoundedCornerShape(16.dp))
                 .background(colors.dominant.alphaOn(currentMedia != null)),
             contentAlignment = Alignment.Center,
@@ -821,7 +836,7 @@ fun FullPlayerItem(
             transport = { controlsModifier ->
                 PlayerControls(
                     modifier = controlsModifier, playerData = item, playerAction = playerAction,
-                    mainButtonSize = 52.dp, showAdditionalButtons = true, tint = controlTint,
+                    mainButtonSize = 64.dp, showAdditionalButtons = true, tint = controlTint,
                     fullPlayerMode = true, onOpenHistory = onOpenHistory,
                     chapterProgressEnabled = chapterProgressEnabled,
                 )

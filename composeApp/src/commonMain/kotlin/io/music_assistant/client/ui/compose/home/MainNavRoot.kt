@@ -297,21 +297,11 @@ fun MainNavigationRoot(
     val historyTracks by homeScreenViewModel.historyTracks.collectAsStateWithLifecycle()
     val historyStatus by homeScreenViewModel.historyStatus.collectAsStateWithLifecycle()
     if (showHistory) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showHistory = false },
-            title = { Text("历史播放歌曲（${historyTracks.size}）") },
-            text = {
-                androidx.compose.foundation.lazy.LazyColumn {
-                    item { Text(historyStatus) }
-                    if (historyTracks.isEmpty()) item { Text("暂无可显示的历史歌曲。") }
-                    items(historyTracks.size) { index ->
-                        val track = historyTracks[index]
-                        androidx.compose.material3.TextButton(onClick = { homeScreenViewModel.playHistoryTrack(track); showHistory = false }) { Text(track.name) }
-                    }
-                }
-            },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { homeScreenViewModel.loadPlaybackHistory() }) { Text("刷新") } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { showHistory = false }) { Text("关闭") } },
+        io.music_assistant.client.ui.compose.home.players.PlaybackHistoryDialog(
+            tracks = historyTracks, status = historyStatus,
+            onDismiss = { showHistory = false },
+            onRefresh = { homeScreenViewModel.loadPlaybackHistory() },
+            onPlay = { homeScreenViewModel.playHistoryTrack(it); showHistory = false },
         )
     }
     var showPlayerSelection by remember { mutableStateOf(false) }

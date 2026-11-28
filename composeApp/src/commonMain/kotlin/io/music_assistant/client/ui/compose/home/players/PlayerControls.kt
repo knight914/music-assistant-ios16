@@ -80,8 +80,8 @@ fun PlayerControls(
     val showStop = transport.showStop
     val skipForwardEnabled = transport.skipForwardEnabled
     BoxWithConstraints(modifier) {
-    val resolvedMainSize = if (showAdditionalButtons) minOf(mainButtonSize, maxWidth / 5) else mainButtonSize
-    val smallButtonSize = if (showAdditionalButtons) minOf(52.dp, (maxWidth - resolvedMainSize) / 4) else maxOf(48.dp, (mainButtonSize.value * 0.6).dp)
+    val resolvedMainSize = if (showAdditionalButtons) minOf(mainButtonSize, maxWidth / 3) else mainButtonSize
+    val smallButtonSize = if (showAdditionalButtons) minOf(36.dp, (maxWidth - resolvedMainSize) / 4) else 40.dp
     Row(
         modifier = Modifier
             .fillMaxWidth(),
@@ -123,7 +123,7 @@ fun PlayerControls(
             ActionButton(
                 icon = SkipBackIcon,
                 tint = tint,
-                size = smallButtonSize,
+                size = if (fullPlayerMode) 44.dp else smallButtonSize,
                 enabled = playerEnabled && buttonsEnabled,
             ) { playerAction(playerData, PlayerAction.Previous) }
         }
@@ -179,7 +179,7 @@ fun PlayerControls(
             ActionButton(
                 icon = SkipForwardIcon,
                 tint = tint,
-                size = smallButtonSize,
+                size = if (fullPlayerMode) 44.dp else smallButtonSize,
                 enabled = playerEnabled && buttonsEnabled && skipForwardEnabled,
             ) { playerAction(playerData, PlayerAction.Next) }
         }

@@ -539,7 +539,12 @@ class HomeScreenViewModel(
             if (rows == null) {
                 historyStatus.value = "无法读取服务器历史：连接、权限或此服务器版本不支持。未将浏览、排队或暂停曲目当作已播放；请稍后重试。"
             } else {
-                historyTracks.value = io.music_assistant.client.data.PlaybackHistory.references(rows)
+                historyTracks.value = io.music_assistant.client.data.PlaybackHistory.references(rows) { row ->
+                    io.music_assistant.client.data.factory.MediaItemFactory(apiClient).create(row)?.let { media ->
+                        media.image(io.music_assistant.client.data.model.client.ImageType.THUMB)?.url
+                            ?: media.images.values.firstOrNull()?.url
+                    }
+                }
                 historyStatus.value = "来源：MA 服务器当前登录用户，所有设备（非当前设备限定）；最近 200 首歌曲，按服务端听歌记录排序。包含未完整播放；不包含仅浏览或排队。服务端保留范围外的历史无法恢复。点击歌曲播放到当前控制设备。"
             }
         }
