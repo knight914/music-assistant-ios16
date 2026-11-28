@@ -16,7 +16,11 @@ import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueueTra
 import io.music_assistant.client.ui.compose.common.PlayerColors
 import com.russhwolf.settings.MapSettings
 import io.music_assistant.client.settings.SettingsRepository
-import org.koin.compose.KoinApplication
+import org.koin.compose.KoinIsolatedContext
+import org.koin.dsl.koinApplication
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.unit.IntSize
 import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -48,8 +52,16 @@ class PlayerRegression70Test {
         // Supply its actual implementation with memory stores; do not use inspection mode
         // (which would bypass the production dependency and preference observation).
         val settingsModule = module { single { SettingsRepository(MapSettings(), MapSettings()) } }
-        setContent { KoinApplication(application = { modules(settingsModule) }) {
-            CompositionLocalProvider(LocalDensity provides Density(1f)) { MaterialTheme {
+        val context = koinApplication { modules(settingsModule) }
+        try {
+        setContent { KoinIsolatedContext(context) {
+            // Box constraints alone do not change adaptive window breakpoints. With
+            // Density(1f), the simulator's pixel width otherwise looks like a tablet.
+            val platformWindow = LocalWindowInfo.current
+            val phoneWindow = object : WindowInfo by platformWindow {
+                override val containerSize = IntSize(393, 852)
+            }
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalWindowInfo provides phoneWindow) { MaterialTheme {
             Box(Modifier.width(393.dp).height(852.dp).padding(top = 59.dp, bottom = 34.dp)) {
                 ExpandedPlayerPage(item, PlayerColors(Color.Gray, Color.Black), onSelectPlayer = {},
                     onDspButton = null, onSleepTimerButton = null, onAnnounceButton = null, onAmbientSoundButton = null,
@@ -72,5 +84,6 @@ class PlayerRegression70Test {
             onNodeWithTag("primary-play", useUnmergedTree = true).assertIsDisplayed()
             assertTrue(onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().size >= 3)
         }
+        } finally { context.close() }
     }
 }
