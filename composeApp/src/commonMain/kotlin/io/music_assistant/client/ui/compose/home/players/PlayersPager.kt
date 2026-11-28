@@ -1237,7 +1237,17 @@ private fun PlayerOverflowMenu(
     }
 
     // Divider only when both groups are present.
+    val favoriteStore = org.koin.compose.viewmodel.koinViewModel<io.music_assistant.client.ui.compose.home.HomeScreenViewModel>().localFavorites
+    val savedTracks by favoriteStore.tracks.collectAsStateWithLifecycle()
     val menuOptions: List<OverflowMenuEntry> = buildList {
+        add(OverflowMenuOption(title = "停止播放", icon = io.music_assistant.client.ui.compose.common.icons.StopIcon,
+            onClick = { playerAction(PlayerAction.Stop) }))
+        currentTrack?.let { track ->
+            val saved = savedTracks.any { it.provider == track.provider && it.itemId == track.itemId }
+            add(OverflowMenuOption(title = if (saved) "取消本机收藏" else "加入本机收藏", icon = Icons.Default.MoreVert,
+                onClick = { favoriteStore.toggle(track) }))
+        }
+
         addAll(playerActions)
         if (trackActions.isNotEmpty()) {
             add(OverflowMenuDivider)

@@ -790,22 +790,9 @@ fun FullPlayerItem(
         // Favorite flag lives on the queue's current Track, not on the lightweight
         // `currentMedia`, so the heart reads from there.
         val currentTrack = item.queueInfo?.currentItem?.track as? AppMediaItem
-        // Three transport keys own their row: no labels or auxiliary buttons can displace Next.
-        PlayerControls(
-            modifier = Modifier.fillMaxWidth(),
-            playerData = item,
-            playerAction = playerAction,
-            mainButtonSize = 60.dp,
-            showAdditionalButtons = false,
-            tint = controlTint,
-            chapterProgressEnabled = chapterProgressEnabled,
-        )
-        val favoriteSlot = 48.dp // Material IconButton size; mirrored by the trailing spacer.
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        val favoriteSlot = 40.dp
+        SevenKeyPlayerRow(
+            heart = {
             if (canFavoriteStream) {
                 // Radio favourite adds the on-air song to the library; the queue's `favorite`
                 // flag is the station's, not the song's, so there is no "already favourited"
@@ -830,10 +817,15 @@ fun FullPlayerItem(
             } else {
                 Spacer(Modifier.size(favoriteSlot)) // keep controls centered when heart is hidden
             }
-            // The secondary transport row retains shuffle/repeat or spoken-content seek.
-            PlayerSecondaryControls(item, playerAction, controlTint)
-            // Mirrors the heart slot: lyrics button when available, else a spacer
-            // so the transport controls stay centered.
+            },
+            transport = { controlsModifier ->
+                PlayerControls(
+                    modifier = controlsModifier, playerData = item, playerAction = playerAction,
+                    mainButtonSize = 52.dp, showAdditionalButtons = true, tint = controlTint,
+                    chapterProgressEnabled = chapterProgressEnabled,
+                )
+            },
+            lyrics = {
             if (lyricsAvailable) {
                 IconButton(
                     modifier = Modifier.size(favoriteSlot),
@@ -853,25 +845,9 @@ fun FullPlayerItem(
                 }
             } else {
                 Spacer(Modifier.size(favoriteSlot))
-            }
-        }
-        // A bounded independent row keeps a long localized device-favorite label off the controls.
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (currentTrack != null) {
-                LocalPlayerFavoriteButton(currentTrack, Modifier.weight(1f))
-            }
-            androidx.compose.material3.TextButton(
-                onClick = { playerAction(item, PlayerAction.Stop) },
-                enabled = item.player.canPlay && !item.player.isAnnouncing &&
-                    (item.player.isPlaying || item.queueInfo?.currentItem != null),
-            ) {
-                Text(org.jetbrains.compose.resources.stringResource(musicassistantclient.composeapp.generated.resources.Res.string.action_stop))
-            }
-        }
+            }            },
+        )
+
 
     }
 }

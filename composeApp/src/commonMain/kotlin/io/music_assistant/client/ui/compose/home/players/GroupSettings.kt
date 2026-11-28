@@ -120,6 +120,13 @@ fun GroupSettings(
     Column(
         modifier = Modifier.fillMaxWidth(),
     ) {
+        Text(
+            if (player.player.isGroup) "静态组：成员由服务器配置与能力决定；勾选仅对可管理成员生效。"
+            else "临时同步组：仅列出服务器允许同步的成员，不代表任意协议可以组合。",
+            modifier = Modifier.padding(16.dp),
+        )
+        if (player.childrenBinds.isEmpty()) Text("服务器未提供可加入的成员；此设备或协议不支持同步分组。", modifier = Modifier.padding(16.dp))
+        Text("点击成员音量图标调整音量或静音（按设备能力）；同步播放由组主设备控制。", modifier = Modifier.padding(horizontal = 16.dp))
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()

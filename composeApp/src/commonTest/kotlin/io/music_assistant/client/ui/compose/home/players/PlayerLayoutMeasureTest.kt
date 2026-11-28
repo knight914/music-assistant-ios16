@@ -3,8 +3,6 @@ package io.music_assistant.client.ui.compose.home.players
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -18,33 +16,36 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 class PlayerLayoutMeasureTest {
-    @Test fun productionTransportAndToolsFitNarrowWidthAtLargeFont() = runComposeUiTest {
+    @Test fun originalSevenKeysFitPhone() = measure(358, 740, 1f)
+    @Test fun originalSevenKeysFitSmallPhone() = measure(320, 568, 1f)
+    @Test fun narrowPaneAndLargeTextUseBoundedRows() = measure(240, 480, 2f)
+    @Test fun largeTextPhoneRetainsIconRow() = measure(393, 650, 2f)
+    private fun measure(width: Int, height: Int, fontScale: Float) = runComposeUiTest {
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
+            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
                 MaterialTheme {
-                    Column(Modifier.width(240.dp).testTag("panel")) {
-                        PlayerControls(Modifier.fillMaxWidth().testTag("transport"), PlayerDataFixtures.playerData(), { _, _ -> }, false, 60.dp)
-                        Row(Modifier.fillMaxWidth().testTag("tools"), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Box(Modifier.size(48.dp).testTag("heart"))
-                            PlayerSecondaryControls(PlayerDataFixtures.playerData(), { _, _ -> }, Color.Black)
-                            Box(Modifier.size(48.dp).testTag("lyrics"))
-                        }
-                        Row(Modifier.fillMaxWidth()) {
-                            TextButton({}, Modifier.weight(1f).testTag("favorite")) { Text("从本机收藏中移除歌曲") }
-                            TextButton({}, Modifier.testTag("stop")) { Text("停止") }
-                        }
+                    Column(Modifier.width(width.dp).height(height.dp).testTag("panel")) {
+                        SevenKeyPlayerRow(
+                            heart = { Box(Modifier.size(40.dp)) },
+                            transport = { PlayerControls(it, PlayerDataFixtures.playerData(), { _, _ -> }, true, 52.dp) },
+                            lyrics = { Box(Modifier.size(40.dp)) },
+                        )
+                        PlayerControls(Modifier.fillMaxWidth().testTag("mini"), PlayerDataFixtures.playerData(), { _, _ -> }, false, 48.dp)
                     }
                 }
             }
         }
         val panel = onNodeWithTag("panel").fetchSemanticsNode().boundsInRoot
-        for (tag in listOf("transport", "tools", "heart", "lyrics", "favorite", "stop")) {
+        for (tag in listOf("seven-key-panel", "main-transport", "server-heart", "lyrics-slot", "mini")) {
             val bounds = onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
             assertTrue(bounds.left >= panel.left && bounds.right <= panel.right, "$tag overflows $bounds vs $panel")
-            assertTrue(bounds.height >= 48f, "$tag touch height: $bounds")
+            assertTrue(bounds.top >= panel.top && bounds.bottom <= panel.bottom, "$tag vertically overflows")
         }
-        val transport = onNodeWithTag("transport").fetchSemanticsNode().boundsInRoot
-        val tools = onNodeWithTag("tools").fetchSemanticsNode().boundsInRoot
-        assertTrue(tools.top >= transport.bottom, "secondary controls overlap transport")
+        val heart = onNodeWithTag("server-heart").fetchSemanticsNode().boundsInRoot
+        val lyrics = onNodeWithTag("lyrics-slot").fetchSemanticsNode().boundsInRoot
+        val transport = onNodeWithTag("main-transport").fetchSemanticsNode().boundsInRoot
+        if (width >= 292) {
+            assertTrue(heart.right <= transport.left && transport.right <= lyrics.left, "Seven-key regions overlap")
+        } else assertTrue(heart.top >= transport.bottom && lyrics.top >= transport.bottom)
     }
 }

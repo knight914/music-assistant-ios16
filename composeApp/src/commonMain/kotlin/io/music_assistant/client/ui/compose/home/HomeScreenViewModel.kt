@@ -527,6 +527,24 @@ class HomeScreenViewModel(
             playDispatcher.play(PlayRequest(target, listOf(track.uri), io.music_assistant.client.data.model.client.QueueOption.PLAY))
         }
     }
+    val historyTracks = MutableStateFlow<List<io.music_assistant.client.data.LocalFavoriteTrack>>(emptyList())
+    val historyStatus = MutableStateFlow("来源：MA 服务器当前登录用户，所有设备；最近 200 首歌曲。")
+    private var historyJob: Job? = null
+    fun loadPlaybackHistory() {
+        historyJob?.cancel()
+        historyTracks.value = emptyList() // Never show a previous server's history on failure.
+        historyJob = viewModelScope.launch {
+            historyStatus.value = "正在读取 MA 服务器播放历史…"
+            val result = apiClient.sendRequest(io.music_assistant.client.data.PlaybackHistory.request())
+            val rows = result.getOrNull()?.resultAs<List<io.music_assistant.client.data.model.server.ServerMediaItem>>()
+            if (rows == null) {
+                historyStatus.value = "无法读取服务器历史：连接、权限或此服务器版本不支持。未将浏览、排队或暂停曲目当作已播放；请稍后重试。"
+            } else {
+                historyTracks.value = io.music_assistant.client.data.PlaybackHistory.references(rows)
+                historyStatus.value = "来源：MA 服务器当前登录用户，所有设备（非当前设备限定）；最近 200 首歌曲，按服务端听歌记录排序。包含未完整播放；不包含仅浏览或排队。服务端保留范围外的历史无法恢复。点击歌曲播放到当前控制设备。"
+            }
+        }
+    }
     fun queueAction(action: QueueAction) = dataSource.queueAction(action)
     fun setSleepTimer(playerId: String, seconds: Int) =
         dataSource.setSleepTimer(playerId, seconds)

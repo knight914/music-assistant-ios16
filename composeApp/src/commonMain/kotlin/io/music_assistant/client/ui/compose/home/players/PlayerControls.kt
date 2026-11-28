@@ -5,6 +5,7 @@ package io.music_assistant.client.ui.compose.home.players
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -73,11 +74,13 @@ fun PlayerControls(
     val isLiveInput = queue?.currentItem?.track is AudioSource
     val showStop = transport.showStop
     val skipForwardEnabled = transport.skipForwardEnabled
-    val smallButtonSize = maxOf(48.dp, (mainButtonSize.value * 0.6).dp)
+    BoxWithConstraints(modifier) {
+    val resolvedMainSize = if (showAdditionalButtons) minOf(mainButtonSize, maxWidth / 5) else mainButtonSize
+    val smallButtonSize = if (showAdditionalButtons) minOf(40.dp, (maxWidth - resolvedMainSize) / 4) else maxOf(48.dp, (mainButtonSize.value * 0.6).dp)
     Row(
-        modifier = modifier
+        modifier = Modifier
             .wrapContentSize(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showAdditionalButtons) {
@@ -121,7 +124,7 @@ fun PlayerControls(
         if (playerData.pendingPlay && !player.isPlaying) {
             IconButton(
                 modifier = Modifier
-                    .size(mainButtonSize),
+                    .size(resolvedMainSize),
                 onClick = { playerAction(playerData, PlayerAction.Pause) },
                 enabled = playerEnabled && buttonsEnabled,
             ) {
@@ -142,7 +145,7 @@ fun PlayerControls(
                         else -> PlayIcon
                     },
                     tint = tint,
-                    size = mainButtonSize,
+                    size = resolvedMainSize,
                     enabled = playerEnabled && (buttonsEnabled || showStop),
                     contentDescription = when {
                         showStop -> stringResource(Res.string.action_stop)
@@ -157,7 +160,7 @@ fun PlayerControls(
                 }
                 if (playerData.playRequestPending) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(mainButtonSize),
+                        modifier = Modifier.size(resolvedMainSize),
                         color = tint,
                         strokeWidth = 2.dp,
                     )
@@ -207,6 +210,7 @@ fun PlayerControls(
                 }
             }
         }
+    }
     }
 }
 

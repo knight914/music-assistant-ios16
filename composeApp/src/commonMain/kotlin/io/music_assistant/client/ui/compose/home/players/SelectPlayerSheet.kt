@@ -101,6 +101,9 @@ fun SelectPlayerSheet(
     onMoveToPlayer: (String) -> Unit = {},
     onTransferToPlayer: (String) -> Unit = {},
     onOpenLocalFavorites: () -> Unit = {},
+    localFavoriteCount: Int = 0,
+    historyCount: Int = 0,
+    onOpenHistory: () -> Unit = {},
     onReorder: (List<String>) -> Unit = {},
     onPlayerAction: (String, PlayerAction) -> Unit = { _, _ -> },
     hideUnavailable: Boolean = false,
@@ -121,7 +124,8 @@ fun SelectPlayerSheet(
         dragHandle = { SheetHandle(onClose = onDismissRequest) },
     ) {
         var transferMode by remember { mutableStateOf(false) }
-        Column(Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        var showGroupSettings by remember { mutableStateOf<String?>(null) }
+        Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Text(stringResource(Res.string.cast_title), modifier = Modifier.padding(horizontal = 16.dp))
         Text(stringResource(Res.string.cast_current, selectedPlayer.player.name), modifier = Modifier.padding(horizontal = 16.dp))
         Column {
@@ -133,14 +137,16 @@ fun SelectPlayerSheet(
             }
         }
         SystemAudioRoutePicker()
-        androidx.compose.material3.TextButton(onClick = onOpenLocalFavorites) { Text(stringResource(Res.string.local_favorites)) }
+        Text("歌单", style = MaterialTheme.typography.titleMedium)
+        androidx.compose.material3.OutlinedButton(onClick = onOpenLocalFavorites, modifier = Modifier.fillMaxWidth()) { Text("本机收藏（$localFavoriteCount） · 打开列表") }
+        androidx.compose.material3.OutlinedButton(onClick = onOpenHistory, modifier = Modifier.fillMaxWidth()) { Text("历史播放歌曲（$historyCount） · 打开列表") }
+        androidx.compose.material3.OutlinedButton(onClick = { showGroupSettings = (selectedPlayer.parentBind?.id ?: selectedPlayer.playerId) }, modifier = Modifier.fillMaxWidth()) { Text("组成员 · 管理与音量控制") }
         var discoveryHelp by remember { mutableStateOf(false) }
         androidx.compose.material3.TextButton(onClick = { discoveryHelp = !discoveryHelp }) {
             Text(stringResource(Res.string.cast_add_device))
         }
         if (discoveryHelp) Text(stringResource(Res.string.cast_discovery_help), modifier = Modifier.padding(16.dp))
         }
-        var showGroupSettings by remember { mutableStateOf<String?>(null) }
         val groupPlayer = showGroupSettings?.let { players.byId(it) }
 
         if (groupPlayer != null) {
