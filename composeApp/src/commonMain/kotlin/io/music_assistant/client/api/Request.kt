@@ -117,7 +117,7 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             command = APICommands.PLAYERS_CMD_VOLUME_SET,
             args = buildJsonObject {
                 put("player_id", JsonPrimitive(playerId))
-                put("volume_level", JsonPrimitive(volumeLevel))
+                put("volume_level", JsonPrimitive(volumeLevel.coerceIn(0.0, 100.0).toInt()))
             },
         )
 
@@ -139,7 +139,7 @@ data class Request @OptIn(ExperimentalUuidApi::class) constructor(
             command = APICommands.PLAYERS_CMD_GROUP_VOLUME,
             args = buildJsonObject {
                 put("player_id", JsonPrimitive(playerId))
-                put("volume_level", JsonPrimitive(volumeLevel))
+                put("volume_level", JsonPrimitive(volumeLevel.coerceIn(0.0, 100.0).toInt()))
             },
         )
 

@@ -74,10 +74,13 @@ data class Player(
 
     val providerType = provider.substringBefore("--")
 
-    val currentVolume = if (groupMembers?.isNotEmpty() == true) groupVolume else volumeLevel
-    val currentMuteState = if (groupMembers?.isNotEmpty() == true) groupVolumeMuted else volumeMuted
+    val usesGroupVolume = isGroup || groupMembers?.isNotEmpty() == true
+    val currentVolume = if (usesGroupVolume) groupVolume else volumeLevel
+    val currentMuteState = if (usesGroupVolume) groupVolumeMuted else volumeMuted
 
-    val isVolumeSliderAccessible = (isGroup || canSetVolume) && currentVolume != null && !isPoweredOff
+    // A missing level means unknown, not unsupported. The UI can still offer +/-.
+    val canControlVolume = (isGroup || canSetVolume) && volumeControl != "none" && !isPoweredOff
+    val isVolumeSliderAccessible = canControlVolume && currentVolume != null
 
     val canPlay = when {
         isGroup -> groupMembers?.isNotEmpty() == true

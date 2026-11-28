@@ -30,6 +30,11 @@ data class PlayerData(
         }
 
     fun updateFrom(other: PlayerData): PlayerData {
+        // Loading snapshots may retain items only within the same source/queue.
+        // Otherwise a cast or external source change can expose the old Roon/phone queue.
+        if (player.queueId != other.player.queueId ||
+            (queueInfo != null && other.queueInfo != null && queueInfo.id != other.queueInfo.id)
+        ) return other
         return PlayerData(
             player = other.player,
             queue = when (queue) {

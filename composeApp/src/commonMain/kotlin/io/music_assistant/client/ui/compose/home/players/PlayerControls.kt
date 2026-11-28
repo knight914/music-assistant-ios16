@@ -165,6 +165,15 @@ fun PlayerControls(
             }
         }
 
+        if (showAdditionalButtons && !showStop) {
+            androidx.compose.material3.TextButton(
+                onClick = { playerAction(playerData, PlayerAction.Stop) },
+                enabled = playerEnabled && (player.isPlaying || queue?.currentItem != null),
+            ) {
+                androidx.compose.material3.Text(stringResource(Res.string.action_stop), color = tint)
+            }
+        }
+
         if (showSkip) {
             ActionButton(
                 icon = SkipForwardIcon,

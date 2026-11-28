@@ -860,7 +860,9 @@ class SettingsRepository(
 
         val CODECS: List<AudioCodec> = listOf(AudioCodec.OPUS, AudioCodec.FLAC, AudioCodec.PCM)
         val DEFAULT_CODEC: AudioCodec = AudioCodec.FLAC
-        const val DEVICE_NAME: String = "My Phone"
+        val DEVICE_NAME: String get() = io.music_assistant.client.utils.defaultPhoneName(
+            io.music_assistant.client.utils.platformLocale(),
+        )
         const val DEFAULT_SENDSPIN_PORT: Int = 8095
         const val DEFAULT_SENDSPIN_PATH: String = "/sendspin"
 

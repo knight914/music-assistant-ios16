@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/ios16-unsigned-20261110
+      - fix/cast-controls-zh-20261128
 permissions:
   contents: read
 concurrency:
