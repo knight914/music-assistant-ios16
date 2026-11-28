@@ -8,9 +8,6 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.runtime.collectAsState
-import musicassistantclient.composeapp.generated.resources.local_favorites_add
-import musicassistantclient.composeapp.generated.resources.local_favorites_remove
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,17 +65,5 @@ fun PlayerFavoriteButton(
                 (action as? ItemAction.SetFavorite)?.let { onFavoriteChange(item, it.favorite) }
             }
         }
-    }
-}
-
-/** Device-only persistence is deliberately separate from the server heart and transport row. */
-@Composable
-fun LocalPlayerFavoriteButton(item: AppMediaItem, modifier: Modifier = Modifier) {
-    val track = item as? io.music_assistant.client.data.model.client.items.Track ?: return
-    val viewModel: io.music_assistant.client.ui.compose.home.HomeScreenViewModel = org.koin.compose.viewmodel.koinViewModel()
-    val tracks by viewModel.localFavorites.tracks.collectAsState()
-    val saved = tracks.any { it.provider == track.provider && it.itemId == track.itemId }
-    androidx.compose.material3.TextButton(modifier = modifier, onClick = { viewModel.localFavorites.toggle(track) }) {
-        androidx.compose.material3.Text(stringResource(if (saved) Res.string.local_favorites_remove else Res.string.local_favorites_add))
     }
 }

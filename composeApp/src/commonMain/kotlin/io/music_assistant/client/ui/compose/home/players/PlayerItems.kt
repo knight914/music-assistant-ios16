@@ -337,6 +337,7 @@ fun FullPlayerItem(
     // The chooser for a multi-artist track lives in the dialog host, outside the pager.
     onChooseArtist: () -> Unit = {},
     volumeContent: @Composable () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
 ) {
     val currentMedia = item.player.currentMedia
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -821,6 +822,7 @@ fun FullPlayerItem(
                 PlayerControls(
                     modifier = controlsModifier, playerData = item, playerAction = playerAction,
                     mainButtonSize = 52.dp, showAdditionalButtons = true, tint = controlTint,
+                    fullPlayerMode = true, onOpenHistory = onOpenHistory,
                     chapterProgressEnabled = chapterProgressEnabled,
                 )
             },

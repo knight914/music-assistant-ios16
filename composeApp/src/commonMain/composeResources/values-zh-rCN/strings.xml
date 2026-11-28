@@ -573,9 +573,4 @@
     <string name="cast_failed">队列迁移失败</string>
     <string name="cast_failed_detail">控制目标仍保留在原设备。请检查目标设备是否在线及后端是否支持迁移。</string>
     <string name="cast_airplay">系统 AirPlay · 仅转发手机声音，不迁移 MA 队列</string>
-    <string name="local_favorites">本机收藏歌曲</string>
-    <string name="local_favorites_add">加入本机收藏</string>
-    <string name="local_favorites_remove">取消本机收藏</string>
-    <string name="local_favorites_empty">本机尚未收藏歌曲。</string>
-    <string name="local_favorites_help">仅保存在本机，与服务器红心独立。点击歌曲会在当前选中的 MA 输出播放。这里保存曲目引用，不是离线下载；来源失效仍可能无法播放。</string>
 </resources>

@@ -521,13 +521,12 @@ class HomeScreenViewModel(
 
     fun playerAction(data: PlayerData, action: PlayerAction) = dataSource.playerAction(data, action)
     val transferError = dataSource.transferError
-    val localFavorites = io.music_assistant.client.data.LocalTrackFavorites(io.music_assistant.client.settings.provideSettings())
-    fun playLocalFavorite(track: io.music_assistant.client.data.LocalFavoriteTrack) {
+    fun playHistoryTrack(track: io.music_assistant.client.data.PlaybackHistoryTrack) {
         dataSource.selectedPlayer?.queueOrPlayerId?.let { target ->
             playDispatcher.play(PlayRequest(target, listOf(track.uri), io.music_assistant.client.data.model.client.QueueOption.PLAY))
         }
     }
-    val historyTracks = MutableStateFlow<List<io.music_assistant.client.data.LocalFavoriteTrack>>(emptyList())
+    val historyTracks = MutableStateFlow<List<io.music_assistant.client.data.PlaybackHistoryTrack>>(emptyList())
     val historyStatus = MutableStateFlow("来源：MA 服务器当前登录用户，所有设备；最近 200 首歌曲。")
     private var historyJob: Job? = null
     fun loadPlaybackHistory() {

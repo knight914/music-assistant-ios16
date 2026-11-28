@@ -28,7 +28,7 @@ class FullPlayerLayoutMeasureTest {
     @Test fun remotePageShortLargeText() = measure(320, 340, 2f, false, true)
     @Test fun phoneShortLargeText() = measure(320, 340, 2f, false, false)
     private fun measure(width: Int, height: Int, scale: Float, group: Boolean, volume: Boolean) = runComposeUiTest {
-        val fixture = PlayerDataFixtures.playerData(listOf(AppMediaItemFixtures.track().toQueueTrack()).toQueue())
+        val fixture = PlayerDataFixtures.playerData(listOf(AppMediaItemFixtures.track().copy(uri = "library://track/layout-test").toQueueTrack()).toQueue())
         val item = fixture.copy(player = fixture.player.copy(
             type = if (group) PlayerType.GROUP else PlayerType.PLAYER,
             canSetVolume = volume, volumeControl = if (volume) "native" else "none",

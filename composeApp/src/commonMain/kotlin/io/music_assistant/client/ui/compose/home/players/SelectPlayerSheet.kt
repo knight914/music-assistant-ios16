@@ -100,10 +100,6 @@ fun SelectPlayerSheet(
     onDismissRequest: () -> Unit = {},
     onMoveToPlayer: (String) -> Unit = {},
     onTransferToPlayer: (String) -> Unit = {},
-    onOpenLocalFavorites: () -> Unit = {},
-    localFavoriteCount: Int = 0,
-    historyCount: Int = 0,
-    onOpenHistory: () -> Unit = {},
     onReorder: (List<String>) -> Unit = {},
     onPlayerAction: (String, PlayerAction) -> Unit = { _, _ -> },
     hideUnavailable: Boolean = false,
@@ -138,8 +134,6 @@ fun SelectPlayerSheet(
         }
         SystemAudioRoutePicker()
         Text("歌单", style = MaterialTheme.typography.titleMedium)
-        androidx.compose.material3.OutlinedButton(onClick = onOpenLocalFavorites, modifier = Modifier.fillMaxWidth()) { Text("本机收藏（$localFavoriteCount） · 打开列表") }
-        androidx.compose.material3.OutlinedButton(onClick = onOpenHistory, modifier = Modifier.fillMaxWidth()) { Text("历史播放歌曲（$historyCount） · 打开列表") }
         androidx.compose.material3.OutlinedButton(onClick = { showGroupSettings = (selectedPlayer.parentBind?.id ?: selectedPlayer.playerId) }, modifier = Modifier.fillMaxWidth()) { Text("组成员 · 管理与音量控制") }
         var discoveryHelp by remember { mutableStateOf(false) }
         androidx.compose.material3.TextButton(onClick = { discoveryHelp = !discoveryHelp }) {

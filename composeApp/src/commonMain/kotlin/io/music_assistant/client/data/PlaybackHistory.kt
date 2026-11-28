@@ -14,9 +14,18 @@ object PlaybackHistory {
         put("fully_played_only", JsonPrimitive(false))
     })
 
-    fun references(rows: List<ServerMediaItem>): List<LocalFavoriteTrack> = rows
-        .filter { it.mediaType == "track" && it.available != false && LocalTrackFavorites.safeIdentity(it.provider, it.itemId) }
+    fun references(rows: List<ServerMediaItem>): List<PlaybackHistoryTrack> = rows
+        .filter { it.mediaType == "track" && it.available != false && safeIdentity(it.provider, it.itemId) }
         .distinctBy { it.provider to it.itemId }
         .take(200)
-        .map { LocalFavoriteTrack(it.provider, it.itemId, it.name, it.artists?.joinToString(" · ") { artist -> artist.name }.orEmpty()) }
+        .map { PlaybackHistoryTrack(it.provider, it.itemId, it.name, it.artists?.joinToString(" · ") { artist -> artist.name }.orEmpty()) }
 }
+
+/** Transient server history reference, not a local persistence store. */
+data class PlaybackHistoryTrack(val provider: String, val itemId: String, val name: String, val artist: String) {
+    val uri: String get() = "$provider://track/$itemId"
+}
+
+internal fun safeIdentity(provider: String, itemId: String): Boolean =
+    Regex("[A-Za-z0-9_-]+").matches(provider) && itemId.isNotBlank() &&
+        !itemId.contains("://") && !itemId.contains('?') && !itemId.contains('#')

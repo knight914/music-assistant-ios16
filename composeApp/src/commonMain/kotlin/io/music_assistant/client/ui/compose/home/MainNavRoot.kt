@@ -122,10 +122,6 @@ import io.music_assistant.client.utils.SessionState
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
-import musicassistantclient.composeapp.generated.resources.local_favorites
-import musicassistantclient.composeapp.generated.resources.local_favorites_help
-import musicassistantclient.composeapp.generated.resources.local_favorites_empty
-import musicassistantclient.composeapp.generated.resources.local_favorites_remove
 import musicassistantclient.composeapp.generated.resources.cast_failed
 import musicassistantclient.composeapp.generated.resources.cast_failed_detail
 import musicassistantclient.composeapp.generated.resources.Res
@@ -310,34 +306,12 @@ fun MainNavigationRoot(
                     if (historyTracks.isEmpty()) item { Text("暂无可显示的历史歌曲。") }
                     items(historyTracks.size) { index ->
                         val track = historyTracks[index]
-                        androidx.compose.material3.TextButton(onClick = { homeScreenViewModel.playLocalFavorite(track); showHistory = false }) { Text(track.name) }
+                        androidx.compose.material3.TextButton(onClick = { homeScreenViewModel.playHistoryTrack(track); showHistory = false }) { Text(track.name) }
                     }
                 }
             },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { homeScreenViewModel.loadPlaybackHistory() }) { Text("刷新") } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { showHistory = false }) { Text("关闭") } },
-        )
-    }
-    var showLocalFavorites by remember { mutableStateOf(false) }
-    val localTracks by homeScreenViewModel.localFavorites.tracks.collectAsStateWithLifecycle()
-    if (showLocalFavorites) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showLocalFavorites = false },
-            title = { Text(stringResource(Res.string.local_favorites)) },
-            text = {
-                androidx.compose.foundation.lazy.LazyColumn {
-                    item { Text(stringResource(Res.string.local_favorites_help) + " 空列表请打开播放页右上角更多 → 加入本机收藏；与服务器红心独立。点击歌曲播放到当前控制设备。") }
-                    if (localTracks.isEmpty()) item { Text(stringResource(Res.string.local_favorites_empty)) }
-                    items(localTracks.size) { index ->
-                        val track = localTracks[index]
-                        androidx.compose.foundation.layout.Column {
-                            androidx.compose.material3.TextButton(onClick = { homeScreenViewModel.playLocalFavorite(track); showLocalFavorites = false }) { Text(track.name + " · " + track.artist) }
-                            androidx.compose.material3.TextButton(onClick = { homeScreenViewModel.localFavorites.remove(track.provider, track.itemId) }) { Text(stringResource(Res.string.local_favorites_remove)) }
-                        }
-                    }
-                }
-            },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { showLocalFavorites = false }) { Text("OK") } },
         )
     }
     var showPlayerSelection by remember { mutableStateOf(false) }
@@ -351,10 +325,6 @@ fun MainNavigationRoot(
                     val playerDelays by homeScreenViewModel.playerDelays.collectAsStateWithLifecycle()
 
                     SelectPlayerSheet(
-                        onOpenLocalFavorites = { showLocalFavorites = true; showPlayerSelection = false },
-                        localFavoriteCount = localTracks.size,
-                        historyCount = historyTracks.size,
-                        onOpenHistory = { homeScreenViewModel.loadPlaybackHistory(); showHistory = true; showPlayerSelection = false },
                         onTransferToPlayer = { id ->
                             selectedPlayer.queueInfo?.id?.let { queueId ->
                                 homeScreenViewModel.queueAction(QueueAction.Transfer(queueId, id, selectedPlayer.player.isPlaying))
@@ -507,6 +477,7 @@ fun MainNavigationRoot(
                                 onExpand = onExpandPlayer,
                                 content = { expanded, contentPadding ->
                                     PlayersPager(
+                                        onOpenHistory = { homeScreenViewModel.loadPlaybackHistory(); showHistory = true },
                                         playerPagerState = playerPagerState,
                                         state = playersState,
                                         homeScreenViewModel = homeScreenViewModel,

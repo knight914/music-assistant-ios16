@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Forward30
 import androidx.compose.material.icons.rounded.Replay10
@@ -64,6 +65,8 @@ fun PlayerControls(
     tint: Color = MaterialTheme.colorScheme.primary,
     // Server audiobook_chapter_progress pref; gates chapter-based Next enablement.
     chapterProgressEnabled: Boolean = true,
+    fullPlayerMode: Boolean = false,
+    onOpenHistory: () -> Unit = {},
 ) {
     val player = playerData.player
     val queue = playerData.queueInfo
@@ -86,7 +89,9 @@ fun PlayerControls(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showAdditionalButtons) {
-            queue?.let {
+            if (fullPlayerMode) {
+                PlaybackModeButton(playerData, playerAction, tint, smallButtonSize)
+            } else queue?.let {
                 if (isLongForm) {
                     ActionButton(
                         icon = Icons.Rounded.Replay10,
@@ -180,7 +185,10 @@ fun PlayerControls(
         }
 
         if (showAdditionalButtons) {
-            queue?.let {
+            if (fullPlayerMode) {
+                ActionButton(icon = androidx.compose.material.icons.Icons.AutoMirrored.Filled.QueueMusic,
+                    size = smallButtonSize, tint = tint, contentDescription = "历史播放歌曲", onClick = onOpenHistory)
+            } else queue?.let {
                 if (isLongForm) {
                     ActionButton(
                         icon = Icons.Rounded.Forward30,
