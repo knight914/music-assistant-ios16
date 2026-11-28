@@ -5,6 +5,7 @@ on:
     branches:
       - feat/ios16-unsigned-20261110
       - fix/cast-controls-zh-20261128
+      - fix/provider-discovery-cast-v60-20261128
 permissions:
   contents: read
 concurrency:

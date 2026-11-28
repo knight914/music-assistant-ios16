@@ -65,7 +65,7 @@ import io.music_assistant.client.ui.compose.common.OverflowMenuButton
 import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.icons.NowPlayingIcon
-import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.*
 import musicassistantclient.composeapp.generated.resources.cd_close
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.player_unavailable
@@ -96,6 +96,7 @@ fun SelectPlayerSheet(
     players: List<PlayerData>,
     onDismissRequest: () -> Unit = {},
     onMoveToPlayer: (String) -> Unit = {},
+    onTransferToPlayer: (String) -> Unit = {},
     onReorder: (List<String>) -> Unit = {},
     onPlayerAction: (String, PlayerAction) -> Unit = { _, _ -> },
     hideUnavailable: Boolean = false,
@@ -115,6 +116,23 @@ fun SelectPlayerSheet(
         onDismissRequest = onDismissRequest,
         dragHandle = { SheetHandle(onClose = onDismissRequest) },
     ) {
+        var transferMode by remember { mutableStateOf(false) }
+        Text(stringResource(Res.string.cast_title), modifier = Modifier.padding(horizontal = 16.dp))
+        Text(stringResource(Res.string.cast_current, selectedPlayer.player.name), modifier = Modifier.padding(horizontal = 16.dp))
+        Row {
+            androidx.compose.material3.TextButton(onClick = { transferMode = false }) {
+                Text((if (!transferMode) "✓ " else "") + stringResource(Res.string.cast_control_only))
+            }
+            androidx.compose.material3.TextButton(onClick = { transferMode = true }, enabled = selectedPlayer.queueInfo != null) {
+                Text((if (transferMode) "✓ " else "") + stringResource(Res.string.cast_move_queue))
+            }
+        }
+        SystemAudioRoutePicker()
+        var discoveryHelp by remember { mutableStateOf(false) }
+        androidx.compose.material3.TextButton(onClick = { discoveryHelp = !discoveryHelp }) {
+            Text(stringResource(Res.string.cast_add_device))
+        }
+        if (discoveryHelp) Text(stringResource(Res.string.cast_discovery_help), modifier = Modifier.padding(16.dp))
         var showGroupSettings by remember { mutableStateOf<String?>(null) }
         val groupPlayer = showGroupSettings?.let { players.byId(it) }
 
@@ -134,7 +152,7 @@ fun SelectPlayerSheet(
                 players = players,
                 selectedPlayer = selectedPlayer,
                 onDismissRequest = onDismissRequest,
-                onMoveToPlayer = onMoveToPlayer,
+                onMoveToPlayer = { id -> if (transferMode) onTransferToPlayer(id) else onMoveToPlayer(id) },
                 onReorder = onReorder,
                 onGroupRequest = { player -> showGroupSettings = player.playerId },
                 hideUnavailable = hideUnavailable,

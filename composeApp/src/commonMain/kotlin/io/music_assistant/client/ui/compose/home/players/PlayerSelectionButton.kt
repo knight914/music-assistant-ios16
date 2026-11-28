@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDataFixtures
 import io.music_assistant.sendspin.api.PlayerState
+import musicassistantclient.composeapp.generated.resources.cast_button
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -83,7 +84,7 @@ private fun PlayerButtonContent(
         }
 
         Text(
-            text = player.player.name,
+            text = org.jetbrains.compose.resources.stringResource(musicassistantclient.composeapp.generated.resources.Res.string.cast_button, player.player.name),
             modifier = Modifier.weight(1f, fill = false),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

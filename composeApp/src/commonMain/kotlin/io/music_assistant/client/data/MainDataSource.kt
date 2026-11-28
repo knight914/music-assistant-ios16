@@ -1241,6 +1241,8 @@ class MainDataSource(
         }
     }
 
+    val transferError = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     fun queueAction(action: QueueAction) {
         launch {
             when (action) {
@@ -1288,6 +1290,7 @@ class MainDataSource(
                 }
 
                 is QueueAction.Transfer -> {
+                    transferError.value = false
                     apiClient.sendRequest(
                         Request.Queue.transfer(
                             sourceId = action.sourceId,
@@ -1303,6 +1306,7 @@ class MainDataSource(
                         )
                         refreshPlayersAndQueues()
                     }.onFailure {
+                        transferError.value = true
                         log.e(it) { "Queue transfer failed; retaining current control target" }
                     }
                 }

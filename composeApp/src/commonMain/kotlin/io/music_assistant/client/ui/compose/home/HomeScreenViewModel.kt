@@ -520,6 +520,7 @@ class HomeScreenViewModel(
         dataSource.playerAction(playerId, action)
 
     fun playerAction(data: PlayerData, action: PlayerAction) = dataSource.playerAction(data, action)
+    val transferError = dataSource.transferError
     fun queueAction(action: QueueAction) = dataSource.queueAction(action)
     fun setSleepTimer(playerId: String, seconds: Int) =
         dataSource.setSleepTimer(playerId, seconds)

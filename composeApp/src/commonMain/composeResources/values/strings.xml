@@ -563,4 +563,14 @@
   <string name="unsupported_install_title">Unsupported installation</string>
   <string name="settings_lock_screen_lyrics">Lock screen synced lyrics</string>
   <string name="settings_lock_screen_lyrics_hint">Show the current lyric as the iOS system title, with song and artist in the subtitle. Also affects Control Center and CarPlay. Only synced lyrics for the local player are supported.</string>
+    <string name="cast_button">Cast · %1$s</string>
+    <string name="cast_title">Music Assistant devices</string>
+    <string name="cast_current">Current control/output: %1$s</string>
+    <string name="cast_control_only">Select control target</string>
+    <string name="cast_move_queue">Transfer current queue</string>
+    <string name="cast_add_device">Add / discover devices</string>
+    <string name="cast_discovery_help">In the Music Assistant web UI, open Settings → Providers and add the player integration for your device. Discovery depends on its protocol, network and backend support. Groups use the speaker button. This app cannot discover every device or change server integrations automatically.</string>
+    <string name="cast_failed">Queue transfer failed</string>
+    <string name="cast_failed_detail">The original control target is unchanged. Check device availability and server support.</string>
+    <string name="cast_airplay">System AirPlay · phone audio only, not an MA queue transfer</string>
 </resources>

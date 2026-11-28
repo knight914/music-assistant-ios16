@@ -40,10 +40,11 @@ import io.music_assistant.client.data.repository.SearchResultData
  */
 class MediaItemFactory(
     private val apiClient: ServiceClient,
+    private val locale: () -> String = { io.music_assistant.client.utils.platformLocale() },
 ) {
     fun create(server: ServerMediaItem): AppMediaItem? = with(server) {
         val name = io.music_assistant.client.utils.localizedProviderTitle(
-            server.name, mediaType, translationKey, io.music_assistant.client.utils.platformLocale(),
+            server.name, mediaType, translationKey, locale(), provider, itemId,
         )
         when (MediaType.fromServer(mediaType)) {
             MediaType.ARTIST -> Artist(

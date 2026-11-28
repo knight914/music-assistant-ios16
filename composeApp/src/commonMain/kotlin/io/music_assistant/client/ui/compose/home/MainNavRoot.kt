@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.home
 
+import io.music_assistant.client.ui.compose.common.action.QueueAction
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -120,6 +122,8 @@ import io.music_assistant.client.utils.SessionState
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
+import musicassistantclient.composeapp.generated.resources.cast_failed
+import musicassistantclient.composeapp.generated.resources.cast_failed_detail
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_pause
 import musicassistantclient.composeapp.generated.resources.action_play
@@ -280,6 +284,15 @@ fun MainNavigationRoot(
     // An expanded player (for example from a deep link) always stays visible.
     val rootScreenEditing = homeScreenState.value?.editMode == true
 
+    val transferFailed by homeScreenViewModel.transferError.collectAsStateWithLifecycle()
+    if (transferFailed) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { homeScreenViewModel.transferError.value = false },
+            title = { Text(stringResource(Res.string.cast_failed)) },
+            text = { Text(stringResource(Res.string.cast_failed_detail)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { homeScreenViewModel.transferError.value = false }) { Text("OK") } },
+        )
+    }
     var showPlayerSelection by remember { mutableStateOf(false) }
     playersState.let {
         if (it is HomeScreenViewModel.PlayersState.Data) {
@@ -291,6 +304,11 @@ fun MainNavigationRoot(
                     val playerDelays by homeScreenViewModel.playerDelays.collectAsStateWithLifecycle()
 
                     SelectPlayerSheet(
+                        onTransferToPlayer = { id ->
+                            selectedPlayer.queueInfo?.id?.let { queueId ->
+                                homeScreenViewModel.queueAction(QueueAction.Transfer(queueId, id, selectedPlayer.player.isPlaying))
+                            }
+                        },
                         selectedPlayer = selectedPlayer,
                         players = it.playerData,
                         onDismissRequest = { showPlayerSelection = false },
