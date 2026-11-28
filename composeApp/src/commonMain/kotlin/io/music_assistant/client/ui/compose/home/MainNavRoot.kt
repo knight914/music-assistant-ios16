@@ -179,13 +179,13 @@ fun MainNavigationRoot(
 
     // Bidirectional pager <-> selection sync
     // Selection→pager runs first (data layer priority), then pager→selection watches user swipes
-    LaunchedEffect(playerPagerState, playersState) {
+    LaunchedEffect(playerPagerState, data?.selectedPlayer?.playerId, data?.playerData?.map { it.playerId }) {
         val currentData = playersState as? HomeScreenViewModel.PlayersState.Data
             ?: return@LaunchedEffect
         val target = currentData.selectedPlayerIndex ?: return@LaunchedEffect
-        if (!playerPagerState.isScrollInProgress) {
-            playerPagerState.animateScrollToPage(target)
-        }
+        // Always settle the authoritative selection first, even if a transfer
+        // arrives during a swipe. Never publish that swipe's stale settled page.
+        playerPagerState.scrollToPage(target)
 
         snapshotFlow { playerPagerState.settledPage }.collect { currentPage ->
             currentData.playerData.getOrNull(currentPage)

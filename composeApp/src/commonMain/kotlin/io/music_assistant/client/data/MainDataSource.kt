@@ -1298,7 +1298,9 @@ class MainDataSource(
                         // A transfer is a control-target change, not merely a queue mutation.
                         // Persist the destination only after the server accepts it; never
                         // follow an unrelated playing source (e.g. Roon) on failure.
-                        _userSelectedPlayerId.value = action.targetId
+                        _userSelectedPlayerId.value = selectionAfterTransfer(
+                            _userSelectedPlayerId.value, action.targetId, succeeded = true,
+                        )
                         refreshPlayersAndQueues()
                     }.onFailure {
                         log.e(it) { "Queue transfer failed; retaining current control target" }
@@ -1933,14 +1935,7 @@ class MainDataSource(
                 val parent = parentOf(player)
                 PlayerData(
                     player = player,
-                    queue = queues.find { it.id == player.queueId }
-                        .let { sourceQueue ->
-                            sourceQueue ?: queues.find {
-                                it.id == (player.activeGroup ?: player.syncedTo ?: player.id) &&
-                                    (player.queueId == null || player.queueId == player.id ||
-                                        player.queueId == player.activeGroup || player.queueId == player.syncedTo)
-                            }
-                        }
+                    queue = resolveActiveQueue(player, serverPlayers, queues)
                         ?.let { queueInfo ->
                             DataState.Data(
                                 Queue(

@@ -9,11 +9,12 @@ internal fun localizedProviderTitle(
 ): String {
     if (!locale.startsWith("zh", ignoreCase = true) || translationKey.isNullOrBlank()) return name
     if (mediaType !in setOf("folder", "playlist", "radio")) return name
-    return when (name) {
-        "Personal Radio" -> "私人电台"
-        "Personal FM" -> "私人 FM"
-        "Heart Mode" -> "心动模式"
-        "Recommended new tracks" -> "推荐新歌"
+    return when (translationKey to name) {
+        "personal_radio" to "Personal Radio" -> "私人电台"
+        "personal_fm" to "Personal FM" -> "私人 FM"
+        "heart_mode" to "Heart Mode" -> "心动模式"
+        "recommended_new_tracks" to "Recommended new tracks" -> "推荐新歌"
+        "radio" to "LX Radio" -> "LX 电台"
         else -> name
     }
 }

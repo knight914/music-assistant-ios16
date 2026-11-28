@@ -50,12 +50,37 @@ class CastControlRegressionTest {
         }
     }
     @Test fun markedSystemTitleTranslated() {
-        assertEquals("私人电台", localizedProviderTitle("Personal Radio", "folder", "system.key", "zh-CN"))
+        assertEquals("私人电台", localizedProviderTitle("Personal Radio", "folder", "personal_radio", "zh-CN"))
     }
     @Test fun songsAndUserNamesNeverTranslated() {
         assertEquals("Personal FM", localizedProviderTitle("Personal FM", "track", "system.key", "zh-CN"))
         assertEquals("Heart Mode", localizedProviderTitle("Heart Mode", "playlist", null, "zh-CN"))
         assertEquals("Personal Radio", localizedProviderTitle("Personal Radio", "folder", "system.key", "en-US"))
+    }
+    @Test fun lxRadioSystemTitleTranslated() {
+        assertEquals("LX 电台", localizedProviderTitle("LX Radio", "folder", "radio", "zh-CN"))
+        assertEquals("LX Radio", localizedProviderTitle("LX Radio", "playlist", null, "zh-CN"))
+    }
+    @Test fun switchingExternalSourceDoesNotRetainOldQueue() {
+        val old = PlayerDataFixtures.playerData()
+        val next = old.copy(player = old.player.copy(queueId = "external-roon"), queue = io.music_assistant.client.ui.compose.common.DataState.NoData())
+        assertEquals(next, old.updateFrom(next))
+    }
+    @Test fun transferSelectionChangesOnlyOnSuccess() {
+        assertEquals("speaker", selectionAfterTransfer("phone", "speaker", true))
+        assertEquals("phone", selectionAfterTransfer("phone", "speaker", false))
+    }
+    @Test fun groupMemberUsesLeaderQueueAndExternalSourceIsNotQueue() {
+        val data = PlayerDataFixtures.playerData()
+        val leader = data.player.copy(id = "leader", queueId = data.queueInfo!!.id)
+        val member = data.player.copy(id = "child", queueId = "roon", syncedTo = "leader")
+        assertEquals(data.queueInfo, resolveActiveQueue(member, listOf(member, leader), listOf(data.queueInfo!!)))
+        assertEquals(null, resolveActiveQueue(member.copy(syncedTo = null), listOf(member), listOf(data.queueInfo!!)))
+    }
+    @Test fun cyclicGroupDoesNotResolveUnrelatedQueue() {
+        val first = PlayerDataFixtures.player().copy(id = "a", syncedTo = "b")
+        val second = first.copy(id = "b", syncedTo = "a")
+        assertEquals(null, resolveActiveQueue(first, listOf(first, second), emptyList()))
     }
     @Test fun phoneDefaultIsLocalized() { assertEquals("我的手机", defaultPhoneName("zh-Hans")) }
 }
