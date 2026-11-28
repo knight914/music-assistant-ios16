@@ -56,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -105,14 +106,19 @@ fun AdaptiveNavigationBarLayout(
     onEdited: ((List<String>) -> Unit)? = null,
     content: @Composable BoxScope.(contentPadding: PaddingValues, drawerOpen: Boolean) -> Unit,
 ) {
-    val editState = onEdited?.let { onEditedCallback ->
-        remember(sections) {
+    // Navigation items contain fresh click lambdas on each parent recomposition. Keying the
+    // editing state by the entire sections list discards it while the drawer is still open.
+    val latestOnEdited = rememberUpdatedState(onEdited)
+    val editState = if (onEdited != null) {
+        remember {
             EditableListState(
                 enabledIds = sections.flatMap { it.items }.filter { it.enabled }.map { it.id }
                     .toSet(),
-                onSubmit = onEditedCallback,
+                onSubmit = { enabled -> latestOnEdited.value?.invoke(enabled) },
             )
         }
+    } else {
+        null
     }
 
     if (WindowClass.isWide()) {
@@ -366,6 +372,7 @@ private fun SidebarHeader(
         if (editState != null) {
             IconButton(
                 onClick = { editState.toggleEditing() },
+                modifier = Modifier.testTag("sidebar-edit-toggle"),
             ) {
                 Icon(
                     imageVector = if (editState.isEditing) Icons.Default.Done else Icons.Default.Edit,
