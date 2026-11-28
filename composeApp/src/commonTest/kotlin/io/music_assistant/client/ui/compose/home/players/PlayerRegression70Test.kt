@@ -14,6 +14,10 @@ import io.music_assistant.client.data.model.client.*
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueue
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueueTrack
 import io.music_assistant.client.ui.compose.common.PlayerColors
+import com.russhwolf.settings.MapSettings
+import io.music_assistant.client.settings.SettingsRepository
+import org.koin.compose.KoinApplication
+import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -40,7 +44,12 @@ class PlayerRegression70Test {
     @Test fun queueTopKeepsMiniTransport() = fullPage(true)
     private fun fullPage(queueExpanded: Boolean) = runComposeUiTest {
         val item = fixture()
-        setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { MaterialTheme {
+        // The real overflow menu observes SettingsRepository, even while closed.
+        // Supply its actual implementation with memory stores; do not use inspection mode
+        // (which would bypass the production dependency and preference observation).
+        val settingsModule = module { single { SettingsRepository(MapSettings(), MapSettings()) } }
+        setContent { KoinApplication(application = { modules(settingsModule) }) {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) { MaterialTheme {
             Box(Modifier.width(393.dp).height(852.dp).padding(top = 59.dp, bottom = 34.dp)) {
                 ExpandedPlayerPage(item, PlayerColors(Color.Gray, Color.Black), onSelectPlayer = {},
                     onDspButton = null, onSleepTimerButton = null, onAnnounceButton = null, onAmbientSoundButton = null,
@@ -49,7 +58,7 @@ class PlayerRegression70Test {
                     isQueueExpanded = queueExpanded, onExpandQueue = {}, contentPadding = PaddingValues(),
                     isCurrentPage = true, livePositionFlow = null, lyricsAvailable = true)
             }
-        } } }
+        } } } }
         waitForIdle()
         if (!queueExpanded) {
             val volume = onNodeWithTag("full-player-volume", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
