@@ -299,6 +299,7 @@ fun MainNavigationRoot(
     if (showHistory) {
         io.music_assistant.client.ui.compose.home.players.PlaybackHistoryDialog(
             tracks = historyTracks, status = historyStatus,
+            artworkUrl = data?.selectedPlayer?.player?.currentMedia?.imageUrl,
             onDismiss = { showHistory = false },
             onRefresh = { homeScreenViewModel.loadPlaybackHistory() },
             onPlay = { homeScreenViewModel.playHistoryTrack(it); showHistory = false },

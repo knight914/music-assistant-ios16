@@ -154,7 +154,8 @@ fun CompactPlayerItem(
     val lyricTrack = item.queueInfo?.currentItem?.track as? io.music_assistant.client.data.model.client.items.Track
     val lyricPosition by (livePositionFlow ?: kotlinx.coroutines.flow.flowOf(item.queueInfo?.elapsedTime ?: 0.0))
         .collectAsStateWithLifecycle(initialValue = item.queueInfo?.elapsedTime ?: 0.0)
-    val currentLyric = compactLyric(lyricTrack?.lyrics, lyricPosition)
+    val sharedLyrics = rememberPlayerLyrics(lyricTrack)
+    val currentLyric = compactLyric(sharedLyrics.lyrics, lyricPosition, sharedLyrics.offsetMs)
 
     Row(
         modifier = modifier

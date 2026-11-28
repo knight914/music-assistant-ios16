@@ -1,5 +1,7 @@
 # iOS 16 unsigned build attempts
 
+| 74 | 2026-11-29 | Shared bounded player lyrics repository fallback and user offset; selected-artwork history theme; history production UI regression and shared lyric tests | New branch fix/player-evidence-lyrics-theme-v74-20261129. Device evidence kept locally, not committed. Full macOS tests/build; no claim of device acceptance. |
+
 Each new compilation push increments CFBundleVersion; failed builds consume their number. No direct re-run using an already allocated number.
 
 | Build | Date | Changes | Execution |

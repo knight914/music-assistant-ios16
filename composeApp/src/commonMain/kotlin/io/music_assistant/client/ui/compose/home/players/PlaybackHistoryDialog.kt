@@ -23,8 +23,24 @@ import io.music_assistant.client.data.PlaybackHistoryTrack
 @Composable
 fun PlaybackHistoryDialog(
     tracks: List<PlaybackHistoryTrack>, status: String,
+    artworkUrl: String? = null,
+    colorsSource: io.music_assistant.client.ui.compose.common.ExtractedColorsSource = io.music_assistant.client.ui.compose.common.rememberExtractedColorsSource(),
+    dynamicColorsEnabled: Boolean = io.music_assistant.client.ui.compose.common.rememberDynamicColorsEnabled(),
     onDismiss: () -> Unit, onRefresh: () -> Unit, onPlay: (PlaybackHistoryTrack) -> Unit,
 ) {
+    val colors = io.music_assistant.client.ui.compose.common.rememberAnimatedPlayerColors(
+        imageUrl = artworkUrl,
+        fallback = MaterialTheme.colorScheme.surfaceContainerHigh,
+        source = colorsSource,
+        enabled = dynamicColorsEnabled,
+    ).value
+    val scheme = MaterialTheme.colorScheme.copy(
+        surfaceContainerHigh = colors.dominant,
+        onSurface = colors.controlTint,
+        onSurfaceVariant = colors.controlTint.copy(alpha = 0.8f),
+        primary = colors.controlTint,
+    )
+    MaterialTheme(colorScheme = scheme) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 32.dp), contentAlignment = Alignment.Center) {
             Surface(Modifier.widthIn(max = 560.dp).fillMaxWidth().height(maxHeight * 0.85f)
@@ -64,5 +80,6 @@ fun PlaybackHistoryDialog(
                 }
             }
         }
+    }
     }
 }

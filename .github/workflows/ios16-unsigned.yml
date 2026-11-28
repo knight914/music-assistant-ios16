@@ -10,6 +10,7 @@ on:
       - fix/player-groups-history-v65-20261128
       - fix/player-cover-sevenkeys-v67-20261128
       - fix/history-mini-native-airplay-v70-20261128
+      - fix/player-evidence-lyrics-theme-v74-20261129
 permissions:
   contents: read
 concurrency:

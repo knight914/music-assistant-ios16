@@ -208,7 +208,7 @@ fun PlayersPager(
     navigateToItem: (AppMediaItem) -> Unit,
     onSelectPlayer: () -> Unit,
     onOpenHistory: () -> Unit = {},
-) {
+) = androidx.compose.runtime.CompositionLocalProvider(LocalPlayerLyricsState provides homeScreenViewModel.playerLyrics) {
     LaunchedEffect(actionsViewModel, toastState) {
         actionsViewModel.toasts.collect { toastState.showToast(it) }
     }
@@ -345,7 +345,7 @@ fun PlayersPager(
                     remember(episode.provider, episode.itemId) { homeScreenViewModel.transcript(episode) }
                         .collectAsStateWithLifecycle().value.dataOrNull
                 }
-                val lyrics = currentTrack?.lyrics ?: transcript
+                val lyrics = rememberPlayerLyrics(currentTrack).lyrics ?: transcript
                 val trackId = currentTrack?.itemId
                 val lyricsItemId = currentQueueItem?.track?.itemId
                 val queueItemId = currentQueueItem?.id

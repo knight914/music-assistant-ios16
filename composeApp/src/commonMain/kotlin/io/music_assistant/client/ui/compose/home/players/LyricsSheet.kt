@@ -126,7 +126,11 @@ fun LyricsPanel(
     // A sheet closes downwards; beside the player the arrow would look like collapsing the player.
     closeIcon: ImageVector = Icons.Default.ExpandMore,
 ) {
-    var offsetMs by remember(lyrics) { mutableStateOf(0) }
+    var localOffsetMs by remember(lyrics) { mutableStateOf(0) }
+    val track = LocalPlayerLyricsTrack.current
+    val sharedState = LocalPlayerLyricsState.current
+    val shared = rememberPlayerLyrics(track, sharedState)
+    val offsetMs = if (track != null && sharedState != null) shared.offsetMs else localOffsetMs
     var keepScreenOn by remember { mutableStateOf(false) }
     // The offset shifts lines against the live position, so it means nothing without both.
     val canAdjustOffset = lyrics is Lyrics.Synced && livePositionFlow != null
@@ -163,7 +167,10 @@ fun LyricsPanel(
                         LyricsOffsetStepper(
                             kind = kind,
                             offsetMs = offsetMs,
-                            onOffsetChange = { offsetMs = it },
+                            onOffsetChange = {
+                                if (track != null && sharedState != null) sharedState.offset(track, it)
+                                else localOffsetMs = it
+                            },
                         )
                     }
                 }

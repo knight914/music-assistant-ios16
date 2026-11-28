@@ -165,7 +165,7 @@ private fun ResolvedLyrics(
 ) {
     val item = player.queueInfo?.currentItem?.track
     val lyrics = when (item) {
-        is Track -> item.lyrics
+        is Track -> rememberPlayerLyrics(item, homeScreenViewModel.playerLyrics).lyrics
         is PodcastEpisode -> remember(item.provider, item.itemId) { homeScreenViewModel.transcript(item) }
             .collectAsStateWithLifecycle().value.dataOrNull
 
@@ -175,9 +175,14 @@ private fun ResolvedLyrics(
     val livePositionFlow = remember(queueId) {
         queueId?.let { homeScreenViewModel.observePosition(it) }
     }
-    content(
-        lyrics,
-        livePositionFlow,
-        if (item is PodcastEpisode) LyricsSheetKind.TRANSCRIPT else LyricsSheetKind.LYRICS,
-    )
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalPlayerLyricsState provides homeScreenViewModel.playerLyrics,
+        LocalPlayerLyricsTrack provides (item as? Track),
+    ) {
+        content(
+            lyrics,
+            livePositionFlow,
+            if (item is PodcastEpisode) LyricsSheetKind.TRANSCRIPT else LyricsSheetKind.LYRICS,
+        )
+    }
 }

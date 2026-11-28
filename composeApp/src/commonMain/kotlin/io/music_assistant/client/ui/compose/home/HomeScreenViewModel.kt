@@ -96,6 +96,9 @@ class HomeScreenViewModel(
     private val transcriptRepository: TranscriptRepository,
     private val sendspinDelays: SendspinDelayRepository,
 ) : ViewModel() {
+    val playerLyrics = io.music_assistant.client.ui.compose.home.players.PlayerLyricsState(
+        viewModelScope, mediaItemRepository::fetchTrackLyrics,
+    )
     private val jobs = mutableListOf<Job>()
     private var loadDataJob: Job? = null
     private var deepLinkPlayerJob: Job? = null
