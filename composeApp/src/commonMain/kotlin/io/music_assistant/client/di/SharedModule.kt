@@ -152,7 +152,7 @@ fun sharedModule(
         single { LocalPlayerEndpoints(get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
         single<LocalPlayerFactory> { SendspinLocalPlayerFactory(get(), get(), get(), get(), get(), get()) }
         singleOf(::LocalPlayerAdapter)      // Local player: app side of the Sendspin module
-        singleOf(::MediaItemFactory)        // Stateless DTO → domain mapper
+        single { MediaItemFactory(get()) } // Use the platform locale default, not a DI-provided function
         singleOf(::PlayerFactory)           // Stateless DTO → domain mapper
         singleOf(::QueueFactory)            // Stateless DTO → domain mapper (depends on MediaItemFactory)
         single { AiRadioRepository(get(), get()) } // Optional ai_radio plugin: stations and queue DJ

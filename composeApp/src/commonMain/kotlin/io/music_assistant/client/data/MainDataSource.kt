@@ -1297,7 +1297,7 @@ class MainDataSource(
                             targetId = action.targetId,
                             autoplay = action.autoplay,
                         ),
-                    ).onSuccess {
+                    ).mapCatching(::requireAcceptedTransfer).onSuccess {
                         // A transfer is a control-target change, not merely a queue mutation.
                         // Persist the destination only after the server accepts it; never
                         // follow an unrelated playing source (e.g. Roon) on failure.
