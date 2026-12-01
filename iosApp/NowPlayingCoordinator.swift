@@ -446,7 +446,8 @@ final class NowPlayingCoordinator {
             let mode = currentAudioSessionMode ?? .default
             let options: AVAudioSession.CategoryOptions = []
             try session.setCategory(.playback, mode: mode, options: options)
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            // notifyOthersOnDeactivation is for deactivation, not activation.
+            try session.setActive(true)
             setOwnsActiveSession(true)
             // Info level: fires only when playback (re)starts, and an absent
             // line here is the tell when iOS shows "Not Playing" despite

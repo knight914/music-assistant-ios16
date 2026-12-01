@@ -13,6 +13,7 @@ on:
       - fix/player-evidence-lyrics-theme-v74-20261129
       - fix/sidebar-pencil-v75-20261129
       - fix/sidebar-pencil-v76-20261129
+      - fix/ios16-nowplaying-activation-20261201
 permissions:
   contents: read
 concurrency:
