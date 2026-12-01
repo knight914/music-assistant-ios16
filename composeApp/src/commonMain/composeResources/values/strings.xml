@@ -361,6 +361,8 @@
   <string name="player_standby">Player is in stand-by mode. Tap to wake.</string>
   <string name="player_unavailable">Unavailable</string>
   <string name="players_dsp_settings">DSP settings</string>
+  <string name="players_delay_value">Current offset: %1$d ms</string>
+  <string name="players_delay_reload">Changes are saved on tap and may briefly interrupt playback or apply on restart.</string>
   <string name="players_delay_slow_down">Slow down</string>
   <string name="players_delay_speed_up">Speed up</string>
   <string name="players_delay_step">%1$d ms</string>

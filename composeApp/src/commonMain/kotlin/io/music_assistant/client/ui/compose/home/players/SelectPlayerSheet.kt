@@ -28,6 +28,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -36,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +67,7 @@ import io.music_assistant.client.data.model.client.PlayerDelay
 import io.music_assistant.client.data.model.client.byId
 import io.music_assistant.client.sharedicons.SharedIcons
 import io.music_assistant.client.ui.alphaOn
+import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.ui.compose.common.OverflowMenuButton
 import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
@@ -150,14 +154,27 @@ fun SelectPlayerSheet(
         }
         val groupPlayer = showGroupSettings?.let { players.byId(it) }
 
+        val canConfigurePlayers = LocalGrantedScopes.current.canConfigurePlayers
+        val calibrationIds = if (groupPlayer != null) {
+            (groupPlayer.childrenBinds.map { it.id } + groupPlayer.playerId).toSet()
+        } else {
+            players.mapTo(mutableSetOf()) { it.playerId }
+        }
+        LaunchedEffect(calibrationIds, canConfigurePlayers) {
+            if (canConfigurePlayers) onLoadPlayerDelays(calibrationIds)
+        }
+        val visibleDelays = if (canConfigurePlayers) playerDelays else {
+            val localId = players.firstOrNull { it.isLocal }?.playerId
+            playerDelays.filterKeys { it == localId }
+        }
+
         if (groupPlayer != null) {
             GroupLayout(
                 player = groupPlayer,
                 players = players,
                 onDismissRequest = onDismissRequest,
                 onPlayerAction = onPlayerAction,
-                playerDelays = playerDelays,
-                onLoadPlayerDelays = onLoadPlayerDelays,
+                playerDelays = visibleDelays,
                 onAdjustPlayerDelay = onAdjustPlayerDelay,
                 canLeaveGroup = canLeaveGroup,
             )
@@ -171,6 +188,8 @@ fun SelectPlayerSheet(
                 onGroupRequest = { player -> showGroupSettings = player.playerId },
                 hideUnavailable = hideUnavailable,
                 onToggleHideUnavailable = onToggleHideUnavailable,
+                playerDelays = visibleDelays,
+                onAdjustPlayerDelay = onAdjustPlayerDelay,
             )
         }
     }
@@ -186,6 +205,8 @@ private fun PlayerLayout(
     onGroupRequest: (PlayerData) -> Unit,
     hideUnavailable: Boolean,
     onToggleHideUnavailable: () -> Unit,
+    playerDelays: Map<String, PlayerDelay>,
+    onAdjustPlayerDelay: (String, Int) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
         Row(
@@ -245,6 +266,8 @@ private fun PlayerLayout(
                     )
                 },
                 onGroupRequest = onGroupRequest,
+                playerDelays = playerDelays,
+                onAdjustPlayerDelay = onAdjustPlayerDelay,
             )
         }
     }
@@ -257,15 +280,9 @@ private fun GroupLayout(
     onDismissRequest: () -> Unit,
     onPlayerAction: (String, PlayerAction) -> Unit,
     playerDelays: Map<String, PlayerDelay>,
-    onLoadPlayerDelays: (Collection<String>) -> Unit,
     onAdjustPlayerDelay: (String, Int) -> Unit,
     canLeaveGroup: Boolean,
 ) {
-    // The pivot and the bound members show controls, so their delays load; a new member loads on join.
-    val memberIds = remember(player.playerId, player.childrenBinds) {
-        listOf(player.playerId) + player.childrenBinds.filter { it.isBound }.map { it.id }
-    }
-    LaunchedEffect(memberIds) { onLoadPlayerDelays(memberIds) }
     Column(modifier = Modifier.fillMaxHeight()) {
         Text(
             text = stringResource(Res.string.players_group_settings),
@@ -311,8 +328,22 @@ private fun PlayerSelection(
     onSelectPlayer: (String) -> Unit,
     onReorder: (reordered: List<String>, movedId: String) -> Unit,
     onGroupRequest: (PlayerData) -> Unit,
+    playerDelays: Map<String, PlayerDelay>,
+    onAdjustPlayerDelay: (String, Int) -> Unit,
 ) {
     val plateShape = RoundedCornerShape(12.dp)
+    var calibrationId by remember { mutableStateOf<String?>(null) }
+    val calibrationPlayer = calibrationId?.let { players.byId(it) }
+    val calibrationDelay = calibrationId?.let(playerDelays::get)
+    if (calibrationPlayer != null && calibrationDelay != null) {
+        val close = { calibrationId = null }
+        AlertDialog(
+            onDismissRequest = close,
+            title = { Text(stringResource(Res.string.cd_player_delay, calibrationPlayer.player.name)) },
+            text = { DelayButtons(calibrationDelay) { onAdjustPlayerDelay(calibrationPlayer.playerId, it) } },
+            confirmButton = { TextButton(onClick = close) { Text(stringResource(Res.string.cd_close)) } },
+        )
+    }
 
     var internalPlayers by remember { mutableStateOf(players) }
     var dragEndIndex by remember { mutableStateOf<Int?>(null) }
@@ -430,6 +461,12 @@ private fun PlayerSelection(
                                 Color(0xFF2196F3)
                             },
                         )
+                    }
+
+                    if (item.playerId in playerDelays) {
+                        IconButton(onClick = { calibrationId = item.playerId }) {
+                            Icon(Icons.Outlined.Timer, stringResource(Res.string.cd_player_delay, item.player.name))
+                        }
                     }
 
                     // The phone offers grouping only while the server lists it (then it has

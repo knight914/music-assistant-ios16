@@ -53,6 +53,14 @@ final class NowPlayingInfoStore {
         self.sink = sink
     }
 
+    /// Only an empty presentation can wait for artwork without interrupting
+    /// an existing Now Playing entry. Once populated, publish replacements
+    /// on the next flush even if their artwork is still loading.
+    var shouldDeferTrackForArtwork: Bool {
+        dispatchPrecondition(condition: .onQueue(.main))
+        return trackKeys.isEmpty
+    }
+
     /// nil params keep the stored value; `replacingExisting` rebuilds the group and
     /// resets the transport anchor.
     func setTrackKeys(

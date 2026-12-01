@@ -43,13 +43,13 @@ class SendspinDelayRepositoryTest {
 
     @Test
     fun `load keeps the players that offer the entry and drops the others`() = runTest {
-        val client = FakeClient(mapOf("a" to withDelay(value = null, default = 0), "b" to WITHOUT_DELAY))
+        val client = FakeClient(mapOf("a" to withDelay(value = null, default = 37), "b" to WITHOUT_DELAY))
         val repository = SendspinDelayRepository(client, admin, settings, backgroundScope)
 
         repository.load(listOf("a", "b"))
         runCurrent()
 
-        assertEquals(PlayerDelay(0, 0..5000), repository.delays.value["a"])
+        assertEquals(PlayerDelay(37, 0..5000), repository.delays.value["a"])
         assertNull(repository.delays.value["b"])
     }
 
@@ -136,6 +136,86 @@ class SendspinDelayRepositoryTest {
         runCurrent()
 
         assertEquals(PlayerDelay(5, 0..5000), repository.delays.value["a"])
+    }
+
+    @Test
+    fun `airplay and sendspin devices use independent directions and full save keys`() = runTest {
+        val key = "ape3bb904c2cd3||protocol||sync_adjust"
+        val config = """{"values":{
+            "$key":{"value":0,"range":[-500,500],"requires_reload":true,"immediate_apply":false},
+            "sendspin_static_delay":{"value":200,"range":[0,5000]},
+            "preferred_output_protocol":{"value":"ape3bb904c2cd3"}}}"""
+        val client = FakeClient(mapOf("a" to config, "tv" to withDelay(100)))
+        val repository = SendspinDelayRepository(client, admin, settings, backgroundScope)
+        repository.load(listOf("a", "tv"))
+        runCurrent()
+        val airplay = repository.delays.value.getValue("a")
+        assertEquals(PlayerDelay(0, -500..500, false, true, false), airplay)
+        repository.adjust("a", 10)
+        repository.adjust("tv", 10)
+        runCurrent()
+        assertEquals(listOf(-10), client.savedValues("a", key))
+        assertTrue(client.savedValues("a").isEmpty())
+        assertEquals(listOf(110), client.savedValues("tv"))
+        repository.adjust("a", 1000)
+        runCurrent()
+        assertEquals(-500, repository.delays.value.getValue("a").valueMs)
+        assertTrue(!repository.delays.value.getValue("a").canSpeedUp)
+        repository.adjust("a", -2000)
+        runCurrent()
+        assertEquals(500, repository.delays.value.getValue("a").valueMs)
+        assertTrue(!repository.delays.value.getValue("a").canSlowDown)
+    }
+
+    @Test
+    fun `read only invalid range unsupported and inactive protocols expose no adjustment`() = runTest {
+        val client = FakeClient(mapOf(
+            "readonly" to """{"values":{"sync_adjust":{"value":0,"range":[-500,500],"read_only":true}}}""",
+            "invalid" to """{"values":{"sync_adjust":{"value":0,"range":[500,-500]}}}""",
+            "unsupported" to WITHOUT_DELAY,
+            "inactive" to """{"values":{"ap||protocol||sync_adjust":{"value":0,"range":[-500,500]},"preferred_output_protocol":{"value":"native"}}}""",
+        ))
+        val repository = SendspinDelayRepository(client, admin, settings, backgroundScope)
+        val ids = listOf("readonly", "invalid", "unsupported", "inactive")
+        repository.load(ids)
+        runCurrent()
+        ids.forEach { id ->
+            assertNull(repository.delays.value[id])
+            repository.adjust(id, 10)
+        }
+        runCurrent()
+        assertTrue(client.requests.none { it.command == APICommands.CONFIG_PLAYERS_SAVE })
+    }
+
+    @Test
+    fun `auto can load a sole enabled linked output but not ambiguous outputs`() = runTest {
+        val key = "ap||protocol||sync_adjust"
+        val other = "tv||protocol||sendspin_static_delay"
+        val client = FakeClient(mapOf(
+            "auto" to """{"values":{"$key":{"value":0,"range":[-500,500]},
+                "$other":{"value":200},"tv||protocol||enabled":{"value":false},
+                "preferred_output_protocol":{"default_value":"auto"}}}""",
+            "ambiguous" to """{"values":{"$key":{"value":0,"range":[-500,500]},
+                "$other":{"value":200},"preferred_output_protocol":{"value":"auto"}}}""",
+        ))
+        val repository = SendspinDelayRepository(client, admin, settings, backgroundScope)
+        repository.load(listOf("auto", "ambiguous"))
+        runCurrent()
+        assertEquals(-1, repository.delays.value.getValue("auto").adjustedValue(1))
+        assertNull(repository.delays.value["ambiguous"])
+    }
+
+    @Test
+    fun `a queued write is dropped if configuration permission is revoked`() = runTest {
+        val client = FakeClient(mapOf("a" to withDelay(100)))
+        val repository = SendspinDelayRepository(client, admin, settings, backgroundScope)
+        repository.load(listOf("a"))
+        runCurrent()
+        repository.adjust("a", 1)
+        admin.value = GrantedScopes.NONE
+        repository.adjust("a", 10)
+        runCurrent()
+        assertTrue(client.savedValues("a").isEmpty())
     }
 
     private fun withDelay(value: Int?, default: Int = 0): String =

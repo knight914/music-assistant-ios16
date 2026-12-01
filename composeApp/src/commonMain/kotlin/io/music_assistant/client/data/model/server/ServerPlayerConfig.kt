@@ -3,7 +3,9 @@ package io.music_assistant.client.data.model.server
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
@@ -20,18 +22,21 @@ import kotlinx.serialization.json.intOrNull
 data class ServerPlayerConfig(
     val values: Map<String, ServerConfigEntry> = emptyMap(),
 ) {
-    /**
-     * The entry [key] of the output that the player prefers, with its full key: the bare key for
-     * the native output, the prefixed key for a protocol player. Without a match for the preferred
-     * output, the bare key wins, then the first protocol entry.
-     */
-    fun outputEntry(key: String): Pair<String, ServerConfigEntry>? {
+    /** Select across supported delay types before considering fallback outputs. Ambiguity fails closed. */
+    fun synchronizationEntry(): Pair<String, ServerConfigEntry>? {
+        val keys = setOf("sendspin_static_delay", "sync_adjust")
+        val candidates = values.filterKeys { key ->
+            val protocol = key.substringBeforeLast(PROTOCOL_SPLITTER, "")
+            key.substringAfterLast(PROTOCOL_SPLITTER) in keys &&
+                (protocol.isEmpty() || values[protocol + PROTOCOL_SPLITTER + "enabled"]?.booleanValue != false)
+        }
         val preferred = values[PREFERRED_OUTPUT_PROTOCOL]?.stringValue
-        val candidates = values.filterKeys { it == key || it.endsWith(PROTOCOL_SPLITTER + key) }
-        val chosen = candidates.keys.firstOrNull { it.substringBefore(PROTOCOL_SPLITTER, NATIVE) == preferred }
-            ?: candidates.keys.firstOrNull { it == key }
-            ?: candidates.keys.firstOrNull()
-        return chosen?.let { it to candidates.getValue(it) }
+        val selected = when (preferred) {
+            null -> candidates.filterKeys { PROTOCOL_SPLITTER !in it }.ifEmpty { candidates }
+            "auto" -> candidates
+            else -> candidates.filterKeys { it.substringBefore(PROTOCOL_SPLITTER, NATIVE) == preferred }
+        }
+        return selected.entries.singleOrNull()?.let { it.key to it.value }
     }
 
     companion object {
@@ -47,15 +52,20 @@ data class ServerConfigEntry(
     val value: JsonElement? = null,
     @SerialName("default_value") val defaultValue: JsonElement? = null,
     val range: List<Int>? = null,
+    @SerialName("read_only") val readOnly: Boolean = false,
+    @SerialName("requires_reload") val requiresReload: Boolean? = null,
+    @SerialName("immediate_apply") val immediateApply: Boolean? = null,
 ) {
-    private val effective: JsonPrimitive? get() = (value ?: defaultValue) as? JsonPrimitive
+    private val effective: JsonPrimitive? get() = (value?.takeUnless { it == JsonNull } ?: defaultValue) as? JsonPrimitive
 
     /** The effective integer value, or null for an entry of another type. */
-    val intValue: Int? get() = effective?.intOrNull
+    val intValue: Int? get() = effective?.takeUnless { it.isString }?.intOrNull
+
+    val booleanValue: Boolean? get() = effective?.takeUnless { it.isString }?.booleanOrNull
 
     /** The effective string value, or null for an entry of another type. */
     val stringValue: String? get() = effective?.takeIf { it.isString }?.content
 
     /** The `(min, max)` range as a Kotlin range, or null if the entry has none. */
-    val intRange: IntRange? get() = range?.takeIf { it.size == 2 }?.let { it[0]..it[1] }
+    val intRange: IntRange? get() = range?.takeIf { it.size == 2 && it[0] <= it[1] }?.let { it[0]..it[1] }
 }

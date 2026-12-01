@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,7 +27,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -65,9 +63,6 @@ import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDataFixtures
 import io.music_assistant.client.data.model.client.PlayerDelay
-import io.music_assistant.client.ui.HUNDRED
-import io.music_assistant.client.ui.ONE
-import io.music_assistant.client.ui.TEN
 import io.music_assistant.client.ui.alphaOn
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.icons.VolumeIcon
@@ -80,9 +75,6 @@ import musicassistantclient.composeapp.generated.resources.cd_player_delay
 import musicassistantclient.composeapp.generated.resources.cd_player_volume
 import musicassistantclient.composeapp.generated.resources.cd_remove_from_group
 import musicassistantclient.composeapp.generated.resources.cd_unmute
-import musicassistantclient.composeapp.generated.resources.players_delay_slow_down
-import musicassistantclient.composeapp.generated.resources.players_delay_speed_up
-import musicassistantclient.composeapp.generated.resources.players_delay_step
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -95,15 +87,12 @@ private val ROW_HEIGHT = 40.dp
 /** The gap between a row and the panel that floats above it. */
 private val PANEL_GAP = 4.dp
 
-/** The delay steps of one panel row, in ms. */
-private val DELAY_STEPS_MS = listOf(ONE, TEN, HUNDRED)
-
 /**
  * The group sheet: the pivot player first, then its members, bound before unbound. A row shows
  * the player icon, the name, a volume button, a delay button for a player in [playerDelays], and
  * the join or leave checkbox. A button opens its panel above the row; a tap outside closes it.
- * Only one panel is open at a time. A row outside the group shows no buttons, because they would
- * act on a player that does not follow the group.
+ * Only one panel is open at a time. A row outside the group can still calibrate its own delay;
+ * its group volume control stays hidden.
  */
 @Composable
 fun GroupSettings(
@@ -189,7 +178,7 @@ fun GroupSettings(
                             enabled = bindInfo.volumeSliderAccessible && bindInfo.volume != null,
                             playerAction = playerAction,
                         ).takeIf { bindInfo.isBound },
-                        delay = playerDelays[bindInfo.id].takeIf { bindInfo.isBound },
+                        delay = playerDelays[bindInfo.id],
                         onAdjustDelay = { onAdjustPlayerDelay(bindInfo.id, it) },
                         openPanel = openPanel?.kindFor(bindInfo.id),
                         onOpenPanel = { kind -> openPanel = kind?.let { OpenPanel(bindInfo.id, it) } },
@@ -442,60 +431,6 @@ private class AboveAnchor(private val gapPx: Int) : PopupPositionProvider {
         val above = anchorBounds.top - popupContentSize.height - gapPx
         val y = if (above >= 0) above else anchorBounds.bottom + gapPx
         return IntOffset(anchorBounds.left, y)
-    }
-}
-
-@Composable
-private fun DelayButtons(delay: PlayerDelay, onAdjust: (Int) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        DelayStepRow(
-            label = stringResource(Res.string.players_delay_speed_up),
-            enabled = delay.canSpeedUp,
-            direction = 1,
-            onAdjust = onAdjust,
-        )
-        DelayStepRow(
-            label = stringResource(Res.string.players_delay_slow_down),
-            enabled = delay.canSlowDown,
-            direction = -1,
-            onAdjust = onAdjust,
-        )
-    }
-}
-
-@Composable
-private fun DelayStepRow(
-    label: String,
-    enabled: Boolean,
-    direction: Int,
-    onAdjust: (Int) -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        DELAY_STEPS_MS.forEach { step ->
-            OutlinedButton(
-                onClick = { onAdjust(direction * step) },
-                enabled = enabled,
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    text = stringResource(Res.string.players_delay_step, step),
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                )
-            }
-        }
     }
 }
 

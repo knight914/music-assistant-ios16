@@ -1,14 +1,18 @@
 package io.music_assistant.client.data.model.client
 
-/**
- * The playback delay compensation of one player, in milliseconds. A higher value plays earlier,
- * on every kind: the local player's static delay and the server's `sendspin_static_delay`. So
- * "speed up" adds to [valueMs] and "slow down" subtracts from it, within [range].
- */
+/** Playback compensation in server milliseconds. UI deltas are positive for earlier playback. */
 data class PlayerDelay(
     val valueMs: Int,
     val range: IntRange,
+    val higherPlaysEarlier: Boolean = true,
+    val requiresReload: Boolean = false,
+    val immediateApply: Boolean = true,
 ) {
-    val canSpeedUp: Boolean get() = valueMs < range.last
-    val canSlowDown: Boolean get() = valueMs > range.first
+    val canSpeedUp: Boolean get() = if (higherPlaysEarlier) valueMs < range.last else valueMs > range.first
+    val canSlowDown: Boolean get() = if (higherPlaysEarlier) valueMs > range.first else valueMs < range.last
+
+    /** Positive means speed up, independent of the server protocol's sign convention. */
+    fun adjustedValue(deltaMs: Int): Int =
+        (valueMs.toLong() + deltaMs.toLong() * if (higherPlaysEarlier) 1 else -1)
+            .coerceIn(range.first.toLong(), range.last.toLong()).toInt()
 }

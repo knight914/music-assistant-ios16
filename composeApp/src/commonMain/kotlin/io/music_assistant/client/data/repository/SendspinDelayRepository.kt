@@ -25,9 +25,11 @@ import kotlinx.coroutines.launch
  * `sendspin_static_delay`. The server offers that entry only for a player that accepts the output
  * delay command, so a Sendspin device that does not is simply absent from [delays]. A device with
  * output protocols carries the entry under the prefixed key of its Sendspin protocol player
- * ([ServerPlayerConfig.outputEntry]), and the save goes to the parent under that same key.
+ * ([ServerPlayerConfig.synchronizationEntry]), and the save goes to the parent under that same key.
  *
- * A save applies at once and restarts nothing, so each tap saves. The saves of one burst go out
+ * AirPlay `sync_adjust` uses the same controls, with the opposite sign and the server's range.
+ * Its save can reload the player; metadata is surfaced in the panel before the user taps.
+ * Each tap saves. The saves of one burst go out
  * one after the other, and a save whose value a later tap already replaced is skipped. The
  * optimistic value stays until the server contradicts it: a failed save loads the server value
  * again. The server sends no event the client models, so the map is only as fresh as the last
@@ -60,13 +62,17 @@ class SendspinDelayRepository(
 
     private val localPlayerId: String get() = settings.sendspinEffectivePlayerId.value
 
-    private val saves = Channel<Pair<String, Int>>(Channel.UNLIMITED)
+    private data class Save(val playerId: String, val key: String, val target: Int)
+    private val saves = Channel<Save>(Channel.UNLIMITED)
 
     init {
         scope.launch {
-            for ((playerId, target) in saves) {
-                // A later tap replaced this value; its own save follows in the channel.
-                val loaded = _entries.value[playerId]?.takeIf { it.delay.valueMs == target } ?: continue
+            for ((playerId, key, target) in saves) {
+                if (!grantedScopes.value.canConfigurePlayers) continue
+                // Do not let a queued tap switch to a different output after a config refresh.
+                val loaded = _entries.value[playerId]?.takeIf {
+                    it.key == key && it.delay.valueMs == target
+                } ?: continue
                 apiClient.sendRequest(Request.Player.saveConfigValue(playerId, loaded.key, target))
                     .onFailure {
                         log.e(it) { "Failed to save the delay of $playerId" }
@@ -87,27 +93,39 @@ class SendspinDelayRepository(
 
     /** Moves the delay of [playerId] by [deltaMs], within its range. Unknown players are ignored. */
     fun adjust(playerId: String, deltaMs: Int) {
+        if (playerId != localPlayerId && !grantedScopes.value.canConfigurePlayers) return
         if (playerId == localPlayerId) {
-            settings.setSendspinStaticDelayMs(settings.sendspinStaticDelayMs.value + deltaMs)
+            val delay = PlayerDelay(settings.sendspinStaticDelayMs.value, SettingsRepository.SENDSPIN_STATIC_DELAY_RANGE)
+            settings.setSendspinStaticDelayMs(delay.adjustedValue(deltaMs))
             return
         }
         val current = _entries.value[playerId] ?: return
-        val target = (current.delay.valueMs + deltaMs).coerceIn(current.delay.range)
+        val target = current.delay.adjustedValue(deltaMs)
         if (target == current.delay.valueMs) return
         _entries.update { it + (playerId to current.copy(delay = current.delay.copy(valueMs = target))) }
-        saves.trySend(playerId to target)
+        saves.trySend(Save(playerId, current.key, target))
     }
 
     private suspend fun fetch(playerId: String) {
         val loaded = apiClient.sendRequest(Request.Player.config(playerId))
-            .mapCatching { answer -> answer.resultAs<ServerPlayerConfig>()?.outputEntry(KEY) }
+            .mapCatching { answer -> answer.resultAs<ServerPlayerConfig>()?.synchronizationEntry() }
             .getOrElse {
                 log.e(it) { "Failed to load the config of $playerId" }
-                return
+                null
             }
             ?.let { (key, entry) ->
-                val value = entry.intValue ?: return
-                Loaded(key, PlayerDelay(valueMs = value, range = entry.intRange ?: DEFAULT_RANGE))
+                val value = entry.intValue ?: return@let null
+                if (entry.readOnly) return@let null
+                val airplay = key.substringAfterLast(ServerPlayerConfig.PROTOCOL_SPLITTER) == "sync_adjust"
+                val range = entry.intRange ?: if (entry.range != null || airplay) return@let null else DEFAULT_RANGE
+                if (value !in range || range.first == range.last) return@let null
+                Loaded(key, PlayerDelay(
+                    valueMs = value,
+                    range = range,
+                    higherPlaysEarlier = !airplay,
+                    requiresReload = entry.requiresReload ?: airplay,
+                    immediateApply = entry.immediateApply ?: !airplay,
+                ))
             }
         _entries.update { entries -> loaded?.let { entries + (playerId to it) } ?: (entries - playerId) }
     }

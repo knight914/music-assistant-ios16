@@ -14,6 +14,7 @@ on:
       - fix/sidebar-pencil-v75-20261129
       - fix/sidebar-pencil-v76-20261129
       - fix/ios16-nowplaying-activation-20261201
+      - fix/ios16-media-calibration-v79-20261201
 permissions:
   contents: read
 concurrency:
@@ -54,6 +55,7 @@ jobs:
             composeApp/build/test-results/
           if-no-files-found: warn
   build:
+    needs: tests
     runs-on: macos-26
     timeout-minutes: 60
     steps:

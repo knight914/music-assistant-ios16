@@ -361,6 +361,8 @@
   <string name="player_standby">播放器处于待机状态，点击唤醒。</string>
   <string name="player_unavailable">不可用</string>
   <string name="players_dsp_settings">DSP 设置</string>
+  <string name="players_delay_value">当前偏移：%1$d 毫秒</string>
+  <string name="players_delay_reload">点击即保存，可能短暂中断播放，或在重启后生效。</string>
   <string name="players_delay_slow_down">减慢</string>
   <string name="players_delay_speed_up">加快</string>
   <string name="players_delay_step">%1$d 毫秒</string>

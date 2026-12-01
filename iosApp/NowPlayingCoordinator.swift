@@ -116,10 +116,6 @@ final class NowPlayingCoordinator {
     /// detection and proves artwork-load completions still belong on screen.
     private var currentTrackId: String?
 
-    /// Non-nil while a new track's first write is deferred pending artwork.
-    /// The previous track's metadata stays on screen until the art is ready.
-    private var artworkWaitTrackId: String?
-
     private var currentArtworkLoad: ComposeApp.Cancellable?
 
     /// Identifies the newest artwork request. Cancellation can't stop an
@@ -217,11 +213,9 @@ final class NowPlayingCoordinator {
     /// empties and profile/session return to defaults, while remote-command
     /// targets stay installed.
     private var lyricSubscription: ComposeApp.Cancellable?
-    private var lastLyric: NowPlayingLyric?
 
     private func handleLyric(_ lyric: NowPlayingLyric?) {
         dispatchPrecondition(condition: .onQueue(.main))
-        lastLyric = lyric
         infoStore.setLyric(contentId: lyric?.mediaItemId, line: lyric?.line)
     }
 
@@ -233,10 +227,6 @@ final class NowPlayingCoordinator {
         }
         let isNewTrack = track.mediaItemId != currentTrackId
         currentTrackId = track.mediaItemId
-        if isNewTrack {
-            infoStore.clear()
-            infoStore.setLyric(contentId: lastLyric?.mediaItemId, line: lastLyric?.line)
-        }
 
         configureAudioSession(mode: track.isLongFormContent ? .spokenAudio : .default)
         updateRemoteCommandMode(isLongFormContent: track.isLongFormContent, isRadio: track.isRadio)
@@ -247,23 +237,15 @@ final class NowPlayingCoordinator {
         // just disappeared would keep showing the old art).
         guard let urlString = track.artworkUrl, !urlString.isEmpty else {
             supersedeArtworkLoad()
-            artworkWaitTrackId = nil
             applyTrackKeys(track, artwork: nil, rebuildingGroup: true)
             return
         }
 
-        // Artwork must be fetched. For a new track — or a correction arriving
-        // while that track's first write is still deferred — keep the previous
-        // metadata on screen until the art is ready, so the system UI never
-        // flickers through a text-only frame.
-        let deferWrite = isNewTrack || artworkWaitTrackId == track.mediaItemId
-        if deferWrite {
-            artworkWaitTrackId = track.mediaItemId
-            logDebug("New track \(track.mediaItemId) — deferring write until artwork is ready")
-        } else {
-            // Same already-presented track with a changed artwork URL:
-            // metadata now, art when it lands.
-            applyTrackKeys(track, artwork: nil, rebuildingGroup: false)
+        // The initial presentation can wait for artwork. Once populated,
+        // publish the new track's text immediately; a rebuild removes the old
+        // artwork and transport without clearing the system's Now Playing entry.
+        if !infoStore.shouldDeferTrackForArtwork {
+            applyTrackKeys(track, artwork: nil, rebuildingGroup: isNewTrack)
         }
 
         supersedeArtworkLoad()
@@ -276,7 +258,6 @@ final class NowPlayingCoordinator {
                 self.logDebug("Ignoring superseded artwork for \(track.mediaItemId)")
                 return
             }
-            self.artworkWaitTrackId = nil
             // Final write for this track: full state, so rebuild — clears any
             // interim keys (or a previous track's) that no longer apply.
             self.applyTrackKeys(track, artwork: artwork, rebuildingGroup: true)
@@ -324,10 +305,8 @@ final class NowPlayingCoordinator {
     private func clearPresentation() {
         logInfo("Clearing Now Playing presentation")
         currentTrackId = nil
-        artworkWaitTrackId = nil
         supersedeArtworkLoad()
         lastTransport = nil
-        lastLyric = nil
         infoStore.clear()
         setOwnsActiveSession(false)
         configureAudioSession(mode: .default)
@@ -367,17 +346,11 @@ final class NowPlayingCoordinator {
         logDebug(
             "Transport applied: id=\(arrival.mediaItemId) " +
                 "elapsed=\(arrival.elapsedSec.map { String(format: "%.1f", $0) } ?? "-") " +
-                "rate=\(arrival.rate) deferredRateOnly=\(artworkWaitTrackId != nil)"
+                "rate=\(arrival.rate)"
         )
-        if artworkWaitTrackId != nil {
-            // This track's first write is still deferred pending artwork, so
-            // the previous track's metadata is on screen; flip the rate
-            // (instant pause/play feedback) but keep the old position anchor.
-            // The real anchor lands with the deferred track write's restore.
-            infoStore.setTransport(elapsedSec: nil, rate: arrival.rate)
-        } else {
-            infoStore.setTransport(elapsedSec: arrival.elapsedSec, rate: arrival.rate)
-        }
+        // The store ignores this while the initial presentation is waiting
+        // for artwork; the cached anchor is restored when that track lands.
+        infoStore.setTransport(elapsedSec: arrival.elapsedSec, rate: arrival.rate)
     }
 
     // MARK: - Modes handler

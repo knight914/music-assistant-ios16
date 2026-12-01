@@ -1,5 +1,6 @@
 import XCTest
 import MediaPlayer
+import UIKit
 
 /// Exercises `NowPlayingInfoStore` with an injected clock, flush scheduler, and dict
 /// sink so coalescing and anchor projection are fully deterministic.
@@ -200,6 +201,63 @@ final class NowPlayingInfoStoreTests: XCTestCase {
         XCTAssertEqual(info[MPMediaItemPropertyTitle] as? String, "Next Song")
         XCTAssertNil(info[MPNowPlayingInfoPropertyElapsedPlaybackTime])
         XCTAssertNil(info[MPNowPlayingInfoPropertyPlaybackRate])
+    }
+
+    func testReplacementPublishesPlaceholderWithoutClearingWhileArtworkLoads() throws {
+        let harness = Harness()
+        let oldArtwork = MPMediaItemArtwork(boundsSize: CGSize(width: 1, height: 1)) { _ in UIImage() }
+        let newArtwork = MPMediaItemArtwork(boundsSize: CGSize(width: 1, height: 1)) { _ in UIImage() }
+        XCTAssertTrue(harness.store.shouldDeferTrackForArtwork, "the initial track can wait")
+
+        harness.store.setTrackKeys(
+            title: "Old Song", artist: "Old Artist", album: nil, artwork: oldArtwork,
+            duration: 300, contentId: "item-1", replacingExisting: true
+        )
+        harness.store.setTransport(elapsedSec: 250, rate: 1)
+        harness.store.setLyric(contentId: "item-1", line: "Old lyric")
+        harness.runScheduledFlushes()
+        XCTAssertFalse(harness.store.shouldDeferTrackForArtwork)
+
+        // Publish track 2 before its artwork callback is delivered.
+        harness.store.setTrackKeys(
+            title: "Next Song", artist: "Next Artist", album: nil, artwork: nil,
+            duration: 180, contentId: "item-2", replacingExisting: true
+        )
+        harness.runScheduledFlushes()
+        XCTAssertEqual(harness.sinkCalls.count, 2)
+        let placeholder = try XCTUnwrap(harness.sinkCalls.last ?? nil)
+        XCTAssertEqual(placeholder[MPNowPlayingInfoPropertyExternalContentIdentifier] as? String, "item-2")
+        XCTAssertEqual(placeholder[MPMediaItemPropertyTitle] as? String, "Next Song")
+        XCTAssertEqual(placeholder[MPMediaItemPropertyArtist] as? String, "Next Artist")
+        XCTAssertNil(placeholder[MPMediaItemPropertyArtwork])
+        XCTAssertNil(placeholder[MPNowPlayingInfoPropertyElapsedPlaybackTime])
+        XCTAssertNil(placeholder[MPNowPlayingInfoPropertyPlaybackRate])
+
+        // Matching updates can land while artwork is outstanding.
+        harness.store.setTransport(elapsedSec: 4, rate: 1)
+        harness.store.setLyric(contentId: "item-2", line: "New lyric")
+        harness.runScheduledFlushes()
+        let pending = try XCTUnwrap(harness.sinkCalls.last ?? nil)
+        XCTAssertEqual(pending[MPMediaItemPropertyTitle] as? String, "New lyric")
+        XCTAssertEqual(pending[MPNowPlayingInfoPropertyElapsedPlaybackTime] as? Double, 4)
+        XCTAssertNil(pending[MPMediaItemPropertyArtwork])
+
+        // Model the callback's rebuild plus restoration of the matching anchor.
+        harness.store.setTrackKeys(
+            title: "Next Song", artist: "Next Artist", album: nil, artwork: newArtwork,
+            duration: 180, contentId: "item-2", replacingExisting: true
+        )
+        harness.store.setTransport(elapsedSec: 4, rate: 1)
+        harness.runScheduledFlushes()
+        let completed = try XCTUnwrap(harness.sinkCalls.last ?? nil)
+        XCTAssertTrue((completed[MPMediaItemPropertyArtwork] as? MPMediaItemArtwork) === newArtwork)
+        XCTAssertEqual(completed[MPMediaItemPropertyTitle] as? String, "New lyric")
+        XCTAssertEqual(completed[MPNowPlayingInfoPropertyElapsedPlaybackTime] as? Double, 4)
+        XCTAssertFalse(harness.sinkCalls.contains { $0 == nil })
+
+        harness.store.clear()
+        XCTAssertTrue(harness.store.shouldDeferTrackForArtwork)
+        XCTAssertNil(harness.sinkCalls.last ?? nil)
     }
 
     func testProjectionClampsToZero() {
