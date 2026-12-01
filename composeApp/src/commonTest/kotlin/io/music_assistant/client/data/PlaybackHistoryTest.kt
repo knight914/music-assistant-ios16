@@ -22,9 +22,6 @@ class PlaybackHistoryTest {
     @Test fun historyRequestCanBeBoundedForDailyRecommendations() {
         assertEquals(200, PlaybackHistory.request(limit = 200).args!!["limit"]!!.jsonPrimitive.int)
     }
-    @Test fun historyRequestCanBeBoundedForDailyRecommendations() {
-        assertEquals(200, PlaybackHistory.request(limit = 200).args!!["limit"]!!.jsonPrimitive.int)
-    }
     @Test fun realItemMappingShapeDoesNotRequireFullTrackOrPersistStreamUri() {
         val answer = Answer(myJson.parseToJsonElement("""{"result":[{"item_id":"42","provider":"library","media_type":"track","name":"Song","image":null,"available":true},{"item_id":"42","provider":"library","media_type":"track","name":"Song"},{"item_id":"9","provider":"library","media_type":"album","name":"Album"},{"item_id":"x?token=secret","provider":"https","media_type":"track","name":"Unsafe"}]}""").jsonObject)
         val rows = answer.resultAs<List<ServerMediaItem>>()!!
