@@ -194,8 +194,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             config.delegateClass = CarPlaySceneDelegate.self
             return config
         }
-        let config = UISceneConfiguration(name: "Default", sessionRole: connectingSceneSession.role)
-        return config
+        // Let SwiftUI supply the phone scene used for external activation.
+        return UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
     }
 
     func application(_ application: UIApplication,
@@ -296,10 +296,6 @@ struct iOSApp: App {
         if UIApplication.shared.applicationState == .active {
             volumeButtonObserver.start()
         }
-
-        // Required for apps to appear in Control Center
-        // Must be called for remote control events to work
-        UIApplication.shared.beginReceivingRemoteControlEvents()
 
         // Do not request Siri authorization during app initialization.
         // Sideloaded builds may lack com.apple.developer.siri, in which case

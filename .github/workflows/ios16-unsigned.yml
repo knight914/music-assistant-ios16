@@ -15,6 +15,7 @@ on:
       - fix/sidebar-pencil-v76-20261129
       - fix/ios16-nowplaying-activation-20261201
       - fix/ios16-media-calibration-v79-20261201
+      - fix/ios16-media-launch-v80-20261201
 permissions:
   contents: read
 concurrency:
@@ -89,6 +90,8 @@ jobs:
           cp -R "${apps[0]}" "$RUNNER_TEMP/ipa/Payload/"
           cd "$RUNNER_TEMP/ipa"
           zip -qry "$RUNNER_TEMP/MusicAssistant-iOS16-unsigned.ipa" Payload
+      - name: Verify IPA leaves main executable unsigned
+        run: python3 scripts/check-unsigned-ipa.py "$RUNNER_TEMP/MusicAssistant-iOS16-unsigned.ipa"
       - uses: actions/upload-artifact@v4
         with:
           name: MusicAssistant-iOS16-unsigned
