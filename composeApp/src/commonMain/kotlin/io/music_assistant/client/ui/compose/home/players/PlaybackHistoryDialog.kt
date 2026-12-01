@@ -23,33 +23,28 @@ import io.music_assistant.client.data.PlaybackHistoryTrack
 @Composable
 fun PlaybackHistoryDialog(
     tracks: List<PlaybackHistoryTrack>, status: String,
-    artworkUrl: String? = null,
-    colorsSource: io.music_assistant.client.ui.compose.common.ExtractedColorsSource = io.music_assistant.client.ui.compose.common.rememberExtractedColorsSource(),
-    dynamicColorsEnabled: Boolean = io.music_assistant.client.ui.compose.common.rememberDynamicColorsEnabled(),
     onDismiss: () -> Unit, onRefresh: () -> Unit, onPlay: (PlaybackHistoryTrack) -> Unit,
+    onPlayAll: () -> Unit,
+    playAllUnavailableReason: String? = null,
 ) {
-    val colors = io.music_assistant.client.ui.compose.common.rememberAnimatedPlayerColors(
-        imageUrl = artworkUrl,
-        fallback = MaterialTheme.colorScheme.surfaceContainerHigh,
-        source = colorsSource,
-        enabled = dynamicColorsEnabled,
-    ).value
-    val scheme = MaterialTheme.colorScheme.copy(
-        surfaceContainerHigh = colors.dominant,
-        onSurface = colors.controlTint,
-        onSurfaceVariant = colors.controlTint.copy(alpha = 0.8f),
-        primary = colors.controlTint,
-    )
-    MaterialTheme(colorScheme = scheme) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 32.dp), contentAlignment = Alignment.Center) {
             Surface(Modifier.widthIn(max = 560.dp).fillMaxWidth().height(maxHeight * 0.85f)
                 .testTag("history-panel"), shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("历史播放歌曲（${tracks.size}）", style = MaterialTheme.typography.titleLarge)
-                    Text(status, style = MaterialTheme.typography.bodySmall, maxLines = 4,
+                    Text(status, style = MaterialTheme.typography.bodySmall, maxLines = 6,
                         overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(
+                        onClick = onPlayAll,
+                        enabled = tracks.isNotEmpty() && playAllUnavailableReason == null,
+                        modifier = Modifier.fillMaxWidth().testTag("history-play-all"),
+                    ) { Text("播放全部（最新优先）") }
+                    if (tracks.isNotEmpty() && playAllUnavailableReason != null) {
+                        Text(playAllUnavailableReason, style = MaterialTheme.typography.bodySmall)
+                    }
                     LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("history-list")) {
                         if (tracks.isEmpty()) item { Text("暂无可显示的历史歌曲。") }
                         items(tracks, key = { it.uri }) { track ->
@@ -80,6 +75,5 @@ fun PlaybackHistoryDialog(
                 }
             }
         }
-    }
     }
 }

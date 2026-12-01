@@ -3,6 +3,7 @@ package io.music_assistant.client.data.play
 import co.touchlab.kermit.Logger
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.model.client.QueueOption
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -82,8 +83,13 @@ class PlayDispatcher(
             while (true) {
                 val next = takeNext(queueId) ?: return
                 beforeSend(queueId)
-                apiClient.sendRequest(next.toRequest())
-                    .onFailure { log.w(it) { "play_media failed for $next: ${it.message}" } }
+                for (batch in next.batches()) {
+                    val result = apiClient.sendRequest(batch.toRequest())
+                    if (result.isFailure) {
+                        log.w { "play_media failed on $queueId (${batch.option}): ${result.exceptionOrNull()?.message}" }
+                        break // Never append to an old queue after a failed replace.
+                    }
+                }
             }
         } catch (e: Throwable) {
             // Only app-scope cancellation or a broken no-throw contract of sendRequest gets here.
@@ -113,5 +119,16 @@ class PlayDispatcher(
         startItem = startItem,
         shuffle = shuffle,
         startFromBeginning = startFromBeginning,
+        forceOrdered = forceOrdered,
     )
+}
+
+/** Keep every batch in the same dispatcher lane so later taps cannot interleave. */
+internal fun PlayRequest.batches(): Sequence<PlayRequest> {
+    val size = batchSize ?: return sequenceOf(this)
+    require(option == QueueOption.REPLACE && forceOrdered && !endlessMixMode)
+    return media.asSequence().chunked(size).mapIndexed { index, uris ->
+        if (index == 0) copy(media = uris, batchSize = null)
+        else PlayRequest(queueOrPlayerId, uris, QueueOption.ADD)
+    }
 }

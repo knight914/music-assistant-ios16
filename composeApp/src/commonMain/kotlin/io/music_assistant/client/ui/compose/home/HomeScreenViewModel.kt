@@ -7,11 +7,14 @@ import io.music_assistant.client.api.APICommands
 import io.music_assistant.client.api.Request
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.MainDataSource
+import io.music_assistant.client.data.DailyRecommendations
 import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDelay
 import io.music_assistant.client.data.model.client.Shortcut
+import io.music_assistant.client.data.model.client.SortField
+import io.music_assistant.client.data.model.server.sortWireFor
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Genre
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
@@ -48,6 +51,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -101,6 +105,12 @@ class HomeScreenViewModel(
     )
     private val jobs = mutableListOf<Job>()
     private var loadDataJob: Job? = null
+    internal val dailyRecommendations = DailyRecommendations(apiClient, viewModelScope)
+    private var likedMusicJob: Job? = null
+    private var likedSort = SortField.DATE_FAVORITED
+    private val _likedMusic = MutableStateFlow(LikedMusicState())
+    internal val likedMusic = _likedMusic.asStateFlow()
+
     private var deepLinkPlayerJob: Job? = null
 
     // Local (Sendspin) player identity — the group sheet shows it with the phone icon.
@@ -197,6 +207,12 @@ class HomeScreenViewModel(
         viewModelScope.launch {
             apiClient.sessionState.collect { connection ->
                 _connectionState.value = connection
+                if (connection !is SessionState.Reconnecting &&
+                    (connection as? SessionState.Connected)?.dataConnectionState !is DataConnectionState.Authenticated
+                ) {
+                    likedMusicJob?.cancel()
+                    _likedMusic.value = LikedMusicState()
+                }
                 when (connection) {
                     is SessionState.Reconnecting -> {
                         // Preserve UI state during reconnection - don't stop jobs or reload data
@@ -206,6 +222,7 @@ class HomeScreenViewModel(
                     is SessionState.Connected -> {
                         when (val connState = connection.dataConnectionState) {
                             is DataConnectionState.Authenticated -> {
+                                loadLikedMusic()
                                 if (_state.value.recommendations !is DataState.Data) {
                                     loadData()
                                 }
@@ -290,7 +307,10 @@ class HomeScreenViewModel(
         // in the recommendations grid.
         viewModelScope.launch {
             mediaItemRepository.itemChanges.collect { change ->
-                (change.item as? Track)?.let { updateRecommendationsIfNeeded(it, change) }
+                (change.item as? Track)?.let {
+                    updateRecommendationsIfNeeded(it, change)
+                    loadLikedMusic()
+                }
             }
         }
 
@@ -304,6 +324,52 @@ class HomeScreenViewModel(
                 .flowOn(Dispatchers.Default)
                 .debounce(PLAYLOG_REFRESH_DELAY)
                 .collect { refreshRecommendations() }
+        }
+    }
+
+    internal suspend fun loadDiscoverFolder(section: DiscoverSection.Folder): DataState<List<AppMediaItem>> =
+        mediaItemRepository.fetchMediaItems(Request.Library.recommendationItems(section.provider, section.itemId))
+            .fold(onSuccess = { DataState.Data(it) }, onFailure = {
+                if (it is CancellationException) throw it
+                DataState.Error()
+            })
+
+    internal fun loadLikedMusic(append: Boolean = false) {
+        val session = apiClient.sessionState.value as? SessionState.Connected ?: return
+        if (session.dataConnectionState !is DataConnectionState.Authenticated) return
+        val previous = _likedMusic.value
+        if (append && (!previous.hasMore || likedMusicJob?.isActive == true)) return
+        likedMusicJob?.cancel()
+        if (append) _likedMusic.value = previous.copy(loadingMore = true)
+        likedMusicJob = viewModelScope.launch {
+            val wire = sortWireFor(session.serverInfo?.schemaVersion)
+            val offset = if (append) previous.nextOffset else 0
+            var field = if (append) likedSort else SortField.DATE_FAVORITED
+            var result = mediaItemRepository.fetchMediaItems(likedTracksRequest(offset, wire, field))
+            ensureActive()
+            if (!append && result.isFailure) {
+                field = SortField.DATE_ADDED
+                result = mediaItemRepository.fetchMediaItems(likedTracksRequest(offset, wire, field))
+            }
+            ensureActive()
+            val items = result.getOrNull()
+            if (items == null) {
+                // Keep already loaded pages visible; the refresh action can restart paging.
+                _likedMusic.value = previous.copy(
+                    items = if (append) previous.items else DataState.Error(),
+                    loadingMore = false,
+                    hasMore = false,
+                )
+                return@launch
+            }
+            likedSort = field
+            val accumulated = if (append) previous.items.dataOrNull.orEmpty() else emptyList()
+            _likedMusic.value = LikedMusicState(
+                items = DataState.Data((accumulated + items.filterIsInstance<Track>())
+                    .distinctBy { it.provider to it.itemId }),
+                nextOffset = offset + LIKED_PAGE_SIZE,
+                hasMore = items.size >= LIKED_PAGE_SIZE,
+            )
         }
     }
 
@@ -529,8 +595,19 @@ class HomeScreenViewModel(
             playDispatcher.play(PlayRequest(target, listOf(track.uri), io.music_assistant.client.data.model.client.QueueOption.PLAY))
         }
     }
+    val historySelectedPlayerId = dataSource.selectedPlayerId
+    val historyPlayMediaSupport = dataSource.playMediaSupport
+
+    fun playAllHistory(): Boolean {
+        val target = dataSource.selectedPlayer?.queueOrPlayerId ?: return false
+        if (!dataSource.playMediaSupport.value.shuffle) return false
+        val request = io.music_assistant.client.data.PlaybackHistory.playAll(target, historyTracks.value) ?: return false
+        playDispatcher.play(request)
+        return true
+    }
+
     val historyTracks = MutableStateFlow<List<io.music_assistant.client.data.PlaybackHistoryTrack>>(emptyList())
-    val historyStatus = MutableStateFlow("来源：MA 服务器当前登录用户，所有设备；最近 200 首歌曲。")
+    val historyStatus = MutableStateFlow("来源：MA 服务器当前登录用户的所有设备。")
     private var historyJob: Job? = null
     fun loadPlaybackHistory() {
         historyJob?.cancel()
@@ -548,7 +625,7 @@ class HomeScreenViewModel(
                             ?: media.images.values.firstOrNull()?.url
                     }
                 }
-                historyStatus.value = "来源：MA 服务器当前登录用户，所有设备（非当前设备限定）；最近 200 首歌曲，按服务端听歌记录排序。包含未完整播放；不包含仅浏览或排队。服务端保留范围外的历史无法恢复。点击歌曲播放到当前控制设备。"
+                historyStatus.value = "当前账户的所有设备，最新在前。仅显示服务器返回的可播放歌曲（可能未播完）；此接口不支持分页，已清理的历史无法恢复。"
             }
         }
     }

@@ -575,4 +575,7 @@
     <string name="cast_failed">Queue transfer failed</string>
     <string name="cast_failed_detail">The original control target is unchanged. Check device availability and server support.</string>
     <string name="cast_airplay">System AirPlay · phone audio only, not an MA queue transfer</string>
+  <string name="liked_music">Liked Music</string>
+  <string name="daily_mix">Daily Mix</string>
+  <string name="daily_mix_fallback">Library picks · not personalized</string>
 </resources>

@@ -5,6 +5,10 @@ import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.testTrack
 import io.music_assistant.client.ui.compose.common.DataState
+import io.music_assistant.client.data.model.client.SortField
+import io.music_assistant.client.data.model.server.SortWire
+import io.music_assistant.client.settings.SettingsRepository.HomeRowPref
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -108,4 +112,37 @@ class HomeScreenCategoriesTest {
 
         assertTrue(result.isEmpty())
     }
+
+    @Test
+    fun futureProviderSectionsKeepTheirIdentityAndOnlyPreviewIsCapped() {
+        val items = List(25) { testTrack() }
+        val row = categories(listOf(resolvedRow("future_section", items, "provider--new"))).single().first
+        assertEquals(DiscoverSection.Folder("provider--new", "future_section", "future_section"), row.section)
+        assertEquals(12, row.category.items.size)
+        assertEquals(25, items.size)
+    }
+
+    @Test
+    fun savedOrderAndVisibilityWinOverDiscoverDefaults() {
+        val rows = listOf(loadingRow("random_albums"), loadingRow("recent_tracks"), loadingRow("favorite_playlists"))
+        assertEquals(listOf("recent_tracks", "favorite_playlists", "random_albums"), categories(rows).map { it.first.id })
+        val configured = getCategories(DataState.Data(rows), DataState.NoData(), listOf(
+            HomeRowPref("random_albums", true), HomeRowPref("recent_tracks", false),
+            HomeRowPref("favorite_playlists", true),
+        ))
+        assertEquals(listOf("random_albums" to true, "favorite_playlists" to true, "recent_tracks" to false),
+            configured.map { it.first.id to it.second })
+    }
+
+    @Test
+    fun likedTracksUseServerFavoritesAndPageWithCompatibleSort() {
+        val legacy = likedTracksRequest(LIKED_PAGE_SIZE, SortWire.ORDER_BY, SortField.DATE_FAVORITED).args
+        val modern = likedTracksRequest(0, SortWire.SORT_FIELD, SortField.DATE_FAVORITED).args
+        assertEquals(JsonPrimitive(true), legacy?.get("favorite"))
+        assertEquals(JsonPrimitive(LIKED_PAGE_SIZE), legacy?.get("offset"))
+        assertEquals(JsonPrimitive("favorite_timestamp_desc"), legacy?.get("order_by"))
+        assertEquals(JsonPrimitive("favorite_timestamp"), modern?.get("sort_field"))
+        assertEquals(JsonPrimitive("desc"), modern?.get("sort_direction"))
+    }
+
 }

@@ -30,6 +30,14 @@ internal fun PlayerVolumeControls(
     colors: PlayerColors,
     playerAction: (PlayerData, PlayerAction) -> Unit,
 ) {
+    if (player.isLocal && hasSystemMediaVolumeSlider) {
+        SystemMediaVolumeSlider(
+            modifier = Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 32.dp),
+            tint = colors.controlTint,
+        )
+        return
+    }
+
                     if (player.player.canControlVolume && player.player.currentVolume == null) {
                         Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                             androidx.compose.material3.TextButton(onClick = {

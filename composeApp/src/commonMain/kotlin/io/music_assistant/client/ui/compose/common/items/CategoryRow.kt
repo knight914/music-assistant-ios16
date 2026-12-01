@@ -5,6 +5,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,6 +80,7 @@ fun <T, U> CategoryRow(
     onNavigateClick: (AppMediaItem) -> Unit,
     containerItem: AppMediaItem? = null,
     onNavigateToList: (String, ItemList) -> Unit = { _, _ -> },
+    onOpenSection: (() -> Unit)? = null,
     onOptionSelected: (U) -> Unit = {},
     onPlayClick: PlayHandler<AppMediaItem>,
     playlistActions: PlaylistActions,
@@ -93,6 +95,7 @@ fun <T, U> CategoryRow(
             onNavigateClick = onNavigateClick,
             containerItem = containerItem,
             onNavigateToList = onNavigateToList,
+            onOpenSection = onOpenSection,
             onOptionSelected = onOptionSelected,
             onPlayClick = onPlayClick,
             playlistActions = playlistActions,
@@ -112,8 +115,8 @@ fun <T, U> CategoryRow(
         )
 
         RowWithTitle(
-            title = {
-                PlaceHolderText(Modifier.widthIn(gridItemMinSize()), placeholderColor, LocalTextStyle.current)
+            title = { modifier ->
+                PlaceHolderText(modifier.widthIn(gridItemMinSize()), placeholderColor, LocalTextStyle.current)
             },
             actions = {},
             row = {
@@ -133,6 +136,7 @@ fun <T> CategoryRow(
     onNavigateClick: (AppMediaItem) -> Unit,
     containerItem: AppMediaItem? = null,
     onNavigateToList: (String, ItemList) -> Unit = { _, _ -> },
+    onOpenSection: (() -> Unit)? = null,
     onOptionSelected: (T) -> Unit = {},
     onPlayClick: PlayHandler<AppMediaItem>,
     playlistActions: PlaylistActions,
@@ -141,7 +145,7 @@ fun <T> CategoryRow(
     providerIconFetcher: ProviderIconFetcher,
     viewAllColor: Color = MaterialTheme.colorScheme.primary,
 ) {
-    if (itemCategory.items.isEmpty() && itemCategory.filter == null) {
+    if (itemCategory.items.isEmpty() && itemCategory.filter == null && onOpenSection == null) {
         return
     }
 
@@ -160,11 +164,12 @@ fun <T> CategoryRow(
                 )
             }
 
-            if (itemCategory.list != null) {
+            if (onOpenSection != null) {
+                ViewAllButton(title, onOpenSection, viewAllColor)
+            } else if (itemCategory.list != null) {
                 ViewAllButton(
                     rowTitle = title,
-                    onNavigateToList = onNavigateToList,
-                    itemList = itemCategory.list,
+                    onOpen = { onNavigateToList(title, itemCategory.list) },
                     color = viewAllColor,
                 )
             }
@@ -178,6 +183,7 @@ fun <T> CategoryRow(
         progressActions = progressActions,
         providerIconFetcher = providerIconFetcher,
         rowTag = itemCategory.tag,
+        onOpenSection = onOpenSection,
     )
 }
 
@@ -194,6 +200,7 @@ fun CategoryRow(
     progressActions: ProgressActions? = null,
     providerIconFetcher: ProviderIconFetcher,
     rowTag: String? = null,
+    onOpenSection: (() -> Unit)? = null,
 ) {
     val modifier = if (rowTag != null) {
         Modifier.testTag(rowTag)
@@ -317,8 +324,15 @@ fun CategoryRow(
 
     RowWithTitle(
         modifier = modifier,
-        title = {
-            Text(title)
+        title = { modifier ->
+            Text(
+                title,
+                modifier = modifier.then(
+                    if (onOpenSection != null) Modifier.clickable(onClick = onOpenSection) else Modifier,
+                ).padding(vertical = 10.dp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         },
         actions = actions,
     ) {
@@ -367,7 +381,7 @@ fun CategoryRow(
 @Composable
 private fun RowWithTitle(
     modifier: Modifier = Modifier,
-    title: @Composable () -> Unit,
+    title: @Composable (Modifier) -> Unit,
     actions: @Composable () -> Unit,
     row: LazyListScope.() -> Unit,
 ) {
@@ -383,7 +397,7 @@ private fun RowWithTitle(
             ProvideTextStyle(
                 value = MaterialTheme.typography.titleMedium,
             ) {
-                title()
+                title(Modifier.weight(1f))
             }
 
             Row {
@@ -422,8 +436,7 @@ data class ItemCategory<T>(
 @Composable
 private fun ViewAllButton(
     rowTitle: String,
-    onNavigateToList: (String, ItemList) -> Unit,
-    itemList: ItemList,
+    onOpen: () -> Unit,
     color: Color,
 ) {
     val viewAllContentDescription = stringResource(Res.string.cd_view_all, rowTitle)
@@ -431,9 +444,7 @@ private fun ViewAllButton(
         modifier = Modifier.semantics {
             contentDescription = viewAllContentDescription
         },
-        onClick = {
-            onNavigateToList(rowTitle, itemList)
-        },
+        onClick = onOpen,
     ) {
         Text(
             text = stringResource(Res.string.action_view_all),

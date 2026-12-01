@@ -2,7 +2,7 @@ package io.music_assistant.client.data.play
 
 import io.music_assistant.client.data.model.client.QueueOption
 
-/** One `player_queues/play_media` request. All fields together are its identity. */
+/** One queue action, optionally split into sequential wire requests. */
 data class PlayRequest(
     val queueOrPlayerId: String,
     val media: List<String>,
@@ -14,4 +14,8 @@ data class PlayRequest(
     val shuffle: Boolean = false,
     /** `start_from_beginning`: the server ignores the saved resume position of a podcast episode. */
     val startFromBeginning: Boolean = false,
+    /** Send explicit shuffle=false instead of inheriting the queue setting. */
+    val forceOrdered: Boolean = false,
+    /** For a REPLACE, subsequent batches append to the newly started queue. */
+    val batchSize: Int? = null,
 )

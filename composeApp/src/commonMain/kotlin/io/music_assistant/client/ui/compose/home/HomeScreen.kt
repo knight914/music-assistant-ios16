@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import compose.icons.TablerIcons
 import compose.icons.tablericons.GripVertical
+import io.music_assistant.client.data.DailyRecommendationsState
 import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.Shortcut
 import io.music_assistant.client.data.model.client.items.AppMediaItem
@@ -69,6 +70,8 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.discover_edit_rows
 import musicassistantclient.composeapp.generated.resources.discover_save_rows
 import musicassistantclient.composeapp.generated.resources.discover_shortcuts
+import musicassistantclient.composeapp.generated.resources.liked_music
+import musicassistantclient.composeapp.generated.resources.daily_mix
 import musicassistantclient.composeapp.generated.resources.library_error
 import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.refresh
@@ -81,12 +84,15 @@ fun HomeScreen(
     homeScreenViewModel: HomeScreenViewModel,
     contentPadding: PaddingValues,
     onNavigateClick: (AppMediaItem) -> Unit,
+    onOpenSection: (DiscoverSection) -> Unit,
     providerIconFetcher: ProviderIconFetcher,
     actionsViewModel: ActionsViewModel,
     state: HomeScreenState,
     onOpenSettings: () -> Unit,
 ) {
     val homeScreenState by homeScreenViewModel.state.collectAsStateWithLifecycle()
+    val daily by homeScreenViewModel.dailyRecommendations.state.collectAsStateWithLifecycle()
+    val favorites by homeScreenViewModel.likedMusic.collectAsStateWithLifecycle()
     val unsupportedInstallServerId by homeScreenViewModel.unsupportedInstallServerId.collectAsStateWithLifecycle()
 
     // Reconciled, enabled-first ordering. Authoritative for normal-mode display.
@@ -141,104 +147,131 @@ fun HomeScreen(
         },
         topAppBarState = state.topAppBarState,
     ) {
-        if (recommendationsState is DataState.Loading) {
-            CenteredProgress()
-        } else if (recommendationsState !is DataState.Data) {
-            CenteredText(
-                text = stringResource(Res.string.library_error),
-                color = MaterialTheme.colorScheme.error,
+        val rowContent: @Composable (HomeRow) -> Unit = { row ->
+            CategoryRow(
+                data = if (row.loading) DataState.Loading() else DataState.Data(row.category),
+                itemCategoryProvider = { it },
+                onNavigateClick = onNavigateClick,
+                onOpenSection = if (editMode) null else ({ onOpenSection(row.section) }),
+                onPlayClick = homeScreenViewModel::onPlayClick,
+                playlistActions = actionsViewModel,
+                libraryActions = actionsViewModel,
+                progressActions = actionsViewModel,
+                providerIconFetcher = providerIconFetcher,
             )
-        } else {
-            val rowContent: @Composable (HomeRow) -> Unit = { row ->
-                CategoryRow(
-                    data = if (row.loading) DataState.Loading() else DataState.Data(row.category),
-                    itemCategoryProvider = { it },
-                    onNavigateClick = onNavigateClick,
-                    onPlayClick = homeScreenViewModel::onPlayClick,
-                    playlistActions = actionsViewModel,
-                    libraryActions = actionsViewModel,
-                    progressActions = actionsViewModel,
-                    providerIconFetcher = providerIconFetcher,
-                )
-            }
+        }
 
-            ProvideClickActions(ClickContext.HOME) {
-                LazyColumn(
-                    modifier = Modifier.testTag(HomeScreenSemantics.LIST_TAG),
-                    state = state.lazyListState,
-                    contentPadding = contentPadding,
-                ) {
-                    // Hidden in edit mode: the reorder callback uses list indices of the rows only.
-                    unsupportedInstallServerId?.takeIf { !editMode }?.let { serverId ->
-                        item(key = UNSUPPORTED_INSTALL_KEY) {
-                            UnsupportedInstallCard(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                onOpenSettings = onOpenSettings,
-                                onDismiss = { homeScreenViewModel.dismissUnsupportedInstall(serverId) },
+        ProvideClickActions(ClickContext.HOME) {
+            LazyColumn(
+                modifier = Modifier.testTag(HomeScreenSemantics.LIST_TAG),
+                state = state.lazyListState,
+                contentPadding = contentPadding,
+            ) {
+                // Hidden in edit mode: the reorder callback uses list indices of the rows only.
+                unsupportedInstallServerId?.takeIf { !editMode }?.let { serverId ->
+                    item(key = UNSUPPORTED_INSTALL_KEY) {
+                        UnsupportedInstallCard(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            onOpenSettings = onOpenSettings,
+                            onDismiss = { homeScreenViewModel.dismissUnsupportedInstall(serverId) },
+                        )
+                    }
+                }
+                if (!editMode) {
+                    item(key = "liked_music") {
+                        rowContent(HomeRow(
+                            category = ItemCategory(
+                                id = "liked_music",
+                                title = Res.string.liked_music.toDisplayString(),
+                                items = favorites.items.dataOrNull.orEmpty().take(LIKED_PREVIEW_SIZE),
+                            ),
+                            loading = false,
+                            section = DiscoverSection.Liked,
+                        ))
+                    }
+                    if (daily !is DailyRecommendationsState.Unavailable) {
+                        item(key = "daily_mix") {
+                            rowContent(HomeRow(
+                                category = ItemCategory(
+                                    id = "daily_mix",
+                                    title = Res.string.daily_mix.toDisplayString(),
+                                    items = (daily as? DailyRecommendationsState.Ready)?.tracks.orEmpty().take(8),
+                                ),
+                                loading = false,
+                                section = DiscoverSection.Daily,
+                            ))
+                        }
+                    }
+                    if (recommendationsState !is DataState.Data) {
+                        item(key = "recommendations_status") {
+                            if (recommendationsState is DataState.Loading) CenteredProgress()
+                            else CenteredText(
+                                text = stringResource(Res.string.library_error),
+                                color = MaterialTheme.colorScheme.error,
                             )
                         }
                     }
-                    items(
-                        items = displayedData,
-                        key = { it.category.lazyListKey },
-                    ) { homeRow ->
-                        if (editMode) {
-                            val enabled = enabledByKey[homeRow.category.lazyListKey] ?: true
-                            ReorderableItem(reorderableState, key = homeRow.category.lazyListKey) {
-                                Box(modifier = Modifier.fillMaxWidth()) {
-                                    rowContent(homeRow)
-                                    Box(
-                                        modifier = Modifier
-                                            .matchParentSize()
-                                            .background(
-                                                MaterialTheme.colorScheme.background.copy(
-                                                    alpha = if (enabled) 0.60f else 0.80f,
-                                                ),
-                                            )
-                                            .pointerInput(Unit) {
-                                                // Swallow taps & long-presses on the row;
-                                                // vertical drags pass through so the
-                                                // LazyColumn can still scroll.
-                                                detectTapGestures(onTap = {}, onLongPress = {})
-                                            },
-                                    )
-                                    Row(
-                                        modifier = Modifier
-                                            .align(Alignment.CenterEnd)
-                                            .padding(end = 16.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        // Keep at least one row visible: block disabling the last enabled one.
-                                        Switch(
-                                            checked = enabled,
-                                            enabled = !enabled || enabledCount > 1,
-                                            onCheckedChange = { newEnabled ->
-                                                items =
-                                                    moveToEnabledBoundary(
-                                                        items,
-                                                        homeRow,
-                                                        newEnabled,
-                                                    )
-                                            },
+                }
+                items(
+                    items = displayedData,
+                    key = { it.category.lazyListKey },
+                ) { homeRow ->
+                    if (editMode) {
+                        val enabled = enabledByKey[homeRow.category.lazyListKey] ?: true
+                        ReorderableItem(reorderableState, key = homeRow.category.lazyListKey) {
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                rowContent(homeRow)
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .background(
+                                            MaterialTheme.colorScheme.background.copy(
+                                                alpha = if (enabled) 0.60f else 0.80f,
+                                            ),
                                         )
-                                        Icon(
-                                            modifier = Modifier
-                                                .padding(start = 12.dp)
-                                                .then(
-                                                    if (enabled) Modifier.draggableHandle() else Modifier,
+                                        .pointerInput(Unit) {
+                                            // Swallow taps & long-presses on the row;
+                                            // vertical drags pass through so the
+                                            // LazyColumn can still scroll.
+                                            detectTapGestures(onTap = {}, onLongPress = {})
+                                        },
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(end = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    // Keep at least one row visible: block disabling the last enabled one.
+                                    Switch(
+                                        checked = enabled,
+                                        enabled = !enabled || enabledCount > 1,
+                                        onCheckedChange = { newEnabled ->
+                                            items =
+                                                moveToEnabledBoundary(
+                                                    items,
+                                                    homeRow,
+                                                    newEnabled,
                                                 )
-                                                .alpha(if (enabled) 1f else 0.3f)
-                                                .size(24.dp),
-                                            imageVector = TablerIcons.GripVertical,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.secondary,
-                                        )
-                                    }
+                                        },
+                                    )
+                                    Icon(
+                                        modifier = Modifier
+                                            .padding(start = 12.dp)
+                                            .then(
+                                                if (enabled) Modifier.draggableHandle() else Modifier,
+                                            )
+                                            .alpha(if (enabled) 1f else 0.3f)
+                                            .size(24.dp),
+                                        imageVector = TablerIcons.GripVertical,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.secondary,
+                                    )
                                 }
                             }
-                        } else {
-                            rowContent(homeRow)
                         }
+                    } else {
+                        rowContent(homeRow)
                     }
                 }
             }
@@ -256,6 +289,7 @@ private const val UNSUPPORTED_INSTALL_KEY = "unsupported_install_card"
 internal data class HomeRow(
     val category: ItemCategory<Nothing>,
     val loading: Boolean,
+    val section: DiscoverSection,
 ) : IdProvider {
     override val id: String get() = category.id
 }
@@ -281,11 +315,12 @@ internal fun getCategories(
                     category = ItemCategory(
                         id = row.folder.itemId,
                         title = row.folder.displayName.toDisplayString(),
-                        items = row.resolvedItems.orEmpty(),
+                        items = row.resolvedItems.orEmpty().filter { it.isHomeRowItem() }.take(12),
                         lazyListKey = row.folder.lazyListKey(),
                         tag = HomeScreenSemantics.rowTag(row.folder.itemId),
                     ),
                     loading = row.items is DataState.Loading,
+                    section = DiscoverSection.Folder(row.folder.provider, row.folder.itemId, row.folder.displayName),
                 )
             }
 
@@ -300,6 +335,7 @@ internal fun getCategories(
                     tag = HomeScreenSemantics.SHORTCUTS_ROW_TAG,
                 ),
                 loading = false,
+                section = DiscoverSection.Shortcuts,
             )
 
             recommendations + shortcutsRow
@@ -310,7 +346,15 @@ internal fun getCategories(
         emptyList()
     }
 
-    return reconcileHomeRows(baseList, homeRowsConfig, onTop = SHORTCUTS_CATEGORY_ID)
+    val defaultOrdered = baseList.sortedBy { row ->
+        when {
+            row.section == DiscoverSection.Shortcuts -> 0
+            row.category.id in setOf("recent_tracks", "recently_played", "in_progress") -> 1
+            row.category.id in setOf("recent_favorite_tracks", "favorite_playlists", "favorite_radio") -> 2
+            else -> 3
+        }
+    }
+    return reconcileHomeRows(defaultOrdered, homeRowsConfig, onTop = SHORTCUTS_CATEGORY_ID)
 }
 
 private const val SHORTCUTS_CATEGORY_ID = "shortcuts"

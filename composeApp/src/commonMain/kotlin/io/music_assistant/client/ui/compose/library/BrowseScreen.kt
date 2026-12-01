@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.library
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.items.AppMediaItem
+import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.ToastHost
@@ -34,6 +37,7 @@ import musicassistantclient.composeapp.generated.resources.common_back
 import musicassistantclient.composeapp.generated.resources.library_empty
 import musicassistantclient.composeapp.generated.resources.library_error
 import musicassistantclient.composeapp.generated.resources.nav_browse
+import musicassistantclient.composeapp.generated.resources.refresh
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -51,17 +55,47 @@ fun BrowseScreen(
     onNavigateClick: (AppMediaItem) -> Unit,
     onBack: () -> Unit,
 ) {
+    val dataState by browseViewModel.state.collectAsStateWithLifecycle()
+    MediaSectionScreen(dataState, title, contentPadding, actionsViewModel,
+        onNavigateClick, browseViewModel::onPlayClick, onBack)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MediaSectionScreen(
+    dataState: DataState<List<AppMediaItem>>,
+    title: String?,
+    contentPadding: PaddingValues,
+    actionsViewModel: ActionsViewModel,
+    onNavigateClick: (AppMediaItem) -> Unit,
+    onPlayClick: (AppMediaItem, PlayMode) -> Unit,
+    onBack: () -> Unit,
+    isLoadingMore: Boolean = false,
+    hasMore: Boolean = false,
+    onLoadMore: () -> Unit = {},
+    onRefresh: (() -> Unit)? = null,
+    clickContext: ClickContext = ClickContext.BROWSE,
+    subtitle: String? = null,
+) {
     val toastState = rememberToastState()
     LaunchedEffect(Unit) {
         actionsViewModel.toasts.collect { toastState.showToast(it) }
     }
 
-    val dataState by browseViewModel.state.collectAsStateWithLifecycle()
-
     TopBarLayout(
         topBar = {
             TopAppBar(
-                title = { Text(title ?: stringResource(Res.string.nav_browse)) },
+                title = {
+                    Column {
+                        Text(title ?: stringResource(Res.string.nav_browse))
+                        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelSmall)
+                    }
+                },
+                actions = {
+                    if (onRefresh != null) {
+                        TextButton(onClick = onRefresh) { Text(stringResource(Res.string.refresh)) }
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -74,7 +108,7 @@ fun BrowseScreen(
         },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            ProvideClickActions(ClickContext.BROWSE) {
+            ProvideClickActions(clickContext) {
                 when (val state = dataState) {
                     is DataState.Loading -> CenteredContent { CircularProgressIndicator() }
 
@@ -95,11 +129,12 @@ fun BrowseScreen(
                             AdaptiveMediaGrid(
                                 modifier = Modifier.fillMaxSize(),
                                 items = items,
-                                isLoadingMore = false,
-                                hasMore = false,
+                                isLoadingMore = isLoadingMore,
+                                hasMore = hasMore,
+                                onLoadMore = onLoadMore,
                                 viewMode = ViewMode.LIST,
                                 onNavigateClick = onNavigateClick,
-                                onPlayClick = browseViewModel::onPlayClick,
+                                onPlayClick = onPlayClick,
                                 playlistActions = actionsViewModel,
                                 libraryActions = actionsViewModel,
                                 progressActions = actionsViewModel,

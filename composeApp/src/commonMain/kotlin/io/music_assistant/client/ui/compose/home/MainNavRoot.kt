@@ -1,5 +1,12 @@
 package io.music_assistant.client.ui.compose.home
 
+import musicassistantclient.composeapp.generated.resources.discover_shortcuts
+import musicassistantclient.composeapp.generated.resources.daily_mix
+import musicassistantclient.composeapp.generated.resources.daily_mix_fallback
+import io.music_assistant.client.data.DailyRecommendationsState
+import io.music_assistant.client.data.model.client.items.AppMediaItem
+import io.music_assistant.client.ui.compose.common.DataState
+import io.music_assistant.client.ui.compose.common.map
 import io.music_assistant.client.ui.compose.common.action.QueueAction
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -103,6 +110,8 @@ import io.music_assistant.client.ui.compose.item.ItemListViewModel
 import io.music_assistant.client.ui.compose.item.ViewModeViewModel
 import io.music_assistant.client.ui.compose.library.AiRadioScreen
 import io.music_assistant.client.ui.compose.library.AiRadioViewModel
+import io.music_assistant.client.ui.compose.library.MediaSectionScreen
+import musicassistantclient.composeapp.generated.resources.liked_music
 import io.music_assistant.client.ui.compose.library.BrowseScreen
 import io.music_assistant.client.ui.compose.library.BrowseViewModel
 import io.music_assistant.client.ui.compose.library.LibraryCategoriesViewModel
@@ -297,9 +306,16 @@ fun MainNavigationRoot(
     val historyTracks by homeScreenViewModel.historyTracks.collectAsStateWithLifecycle()
     val historyStatus by homeScreenViewModel.historyStatus.collectAsStateWithLifecycle()
     if (showHistory) {
+        val historyPlayerId by homeScreenViewModel.historySelectedPlayerId.collectAsStateWithLifecycle()
+        val historyPlayMediaSupport by homeScreenViewModel.historyPlayMediaSupport.collectAsStateWithLifecycle()
         io.music_assistant.client.ui.compose.home.players.PlaybackHistoryDialog(
             tracks = historyTracks, status = historyStatus,
-            artworkUrl = data?.selectedPlayer?.player?.currentMedia?.imageUrl,
+            playAllUnavailableReason = when {
+                historyPlayerId == null -> "请先选择播放设备"
+                !historyPlayMediaSupport.shuffle -> "此服务器版本不支持按顺序播放全部"
+                else -> null
+            },
+            onPlayAll = { if (homeScreenViewModel.playAllHistory()) showHistory = false },
             onDismiss = { showHistory = false },
             onRefresh = { homeScreenViewModel.loadPlaybackHistory() },
             onPlay = { homeScreenViewModel.playHistoryTrack(it); showHistory = false },
@@ -635,6 +651,52 @@ private fun mainNavEntryProvider(
     // Hoisted here (outlives the per-NavEntry SearchViewModel) to carry an empty-quick-search
     // escalation from the library tab to the Search tab. Set by ItemList, consumed by SearchScreen.
     var pendingSearch by remember { mutableStateOf<GlobalSearchRequest?>(null) }
+    val openBrowsedItem: (AppMediaItem) -> Unit = { item ->
+        when (item) {
+            is RecommendationFolder ->
+                if (item.isParentLink) {
+                    // The server's ".." entry maps to our own back navigation.
+                    multiBackStack.removeLastOrNull()
+                } else {
+                    // BrowseFolder carries an explicit `path`; `uri` is only a fallback.
+                    multiBackStack.add(
+                        MainNav.Browse(
+                            path = item.path ?: item.uri,
+                            title = item.displayName,
+                        ),
+                    )
+                }
+
+            is Artist,
+            is Album,
+            is Playlist,
+            is Podcast,
+            is Audiobook,
+            is MediaCollection,
+            is Genre,
+            is Track,
+            is PodcastEpisode,
+                -> multiBackStack.add(
+                MainNav.ItemDetails(
+                    itemId = item.itemId,
+                    mediaType = item.mediaType,
+                    providerId = item.provider,
+                ),
+            )
+
+            else -> Unit
+        }
+    }
+    val openDiscoverItem: (AppMediaItem) -> Unit = { item ->
+        if (item is RecommendationFolder && item.path == null && !item.isParentLink) {
+            multiBackStack.add(MainNav.DiscoverList(
+                DiscoverSection.Folder(item.provider, item.itemId, item.displayName),
+            ))
+        } else {
+            openBrowsedItem(item)
+        }
+    }
+
     return entryProvider {
         entry<MainNav.Landing> {
             val screenState = rememberPublishedScreenState(homeScreenState) {
@@ -643,34 +705,12 @@ private fun mainNavEntryProvider(
             HomeScreen(
                 homeScreenViewModel,
                 contentPadding = contentPadding,
-                onNavigateClick = { item ->
-                    when (item) {
-                        is Artist,
-                        is Album,
-                        is Playlist,
-                        is Podcast,
-                        is Audiobook,
-                        is MediaCollection,
-                        is Genre,
-                        is Track,
-                        is PodcastEpisode,
-                            -> {
-                            multiBackStack.add(
-                                MainNav.ItemDetails(
-                                    itemId = item.itemId,
-                                    mediaType = item.mediaType,
-                                    providerId = item.provider,
-                                ),
-                            )
-                        }
-
-                        else -> Unit
-                    }
-                },
+                onNavigateClick = openDiscoverItem,
                 providerIconFetcher = providerViewModel.providerIconFetcher(),
                 actionsViewModel = actionsViewModel,
                 state = screenState,
                 onOpenSettings = goToSettings,
+                onOpenSection = { multiBackStack.add(MainNav.DiscoverList(it)) },
             )
         }
 
@@ -725,6 +765,59 @@ private fun mainNavEntryProvider(
             )
         }
 
+        entry<MainNav.DiscoverList> { destination ->
+            val home by homeScreenViewModel.state.collectAsStateWithLifecycle()
+            val daily by homeScreenViewModel.dailyRecommendations.state.collectAsStateWithLifecycle()
+            val liked by homeScreenViewModel.likedMusic.collectAsStateWithLifecycle()
+            val section = destination.section
+            val row = (section as? DiscoverSection.Folder)?.let { folder ->
+                home.recommendations.dataOrNull?.firstOrNull {
+                    it.folder.provider == folder.provider && it.folder.itemId == folder.itemId
+                }
+            }
+            var uncachedItems by remember(section) {
+                mutableStateOf<DataState<List<AppMediaItem>>>(DataState.Loading())
+            }
+            LaunchedEffect(section, row == null) {
+                if (section is DiscoverSection.Folder && row == null) {
+                    uncachedItems = homeScreenViewModel.loadDiscoverFolder(section)
+                }
+            }
+            val (title, items): Pair<String, DataState<List<AppMediaItem>>> = when (section) {
+                DiscoverSection.Daily -> stringResource(Res.string.daily_mix) to when (val state = daily) {
+                    is DailyRecommendationsState.Ready -> DataState.Data(state.tracks)
+                    DailyRecommendationsState.Loading -> DataState.Loading()
+                    DailyRecommendationsState.Failed -> DataState.Error()
+                    else -> DataState.NoData()
+                }
+                DiscoverSection.Liked -> stringResource(Res.string.liked_music) to liked.items
+                DiscoverSection.Shortcuts -> stringResource(Res.string.discover_shortcuts) to
+                    home.shortcuts.map { shortcuts -> shortcuts.map { it.item } }
+                is DiscoverSection.Folder -> section.title to (row?.items ?: uncachedItems)
+            }
+            val isLiked = section == DiscoverSection.Liked
+            MediaSectionScreen(
+                dataState = items,
+                title = title,
+                contentPadding = contentPadding,
+                actionsViewModel = actionsViewModel,
+                onNavigateClick = openDiscoverItem,
+                onPlayClick = homeScreenViewModel::onPlayClick,
+                onBack = { multiBackStack.removeLastOrNull() },
+                isLoadingMore = isLiked && liked.loadingMore,
+                hasMore = isLiked && liked.hasMore,
+                onLoadMore = { homeScreenViewModel.loadLikedMusic(append = true) },
+                onRefresh = when (section) {
+                    DiscoverSection.Liked -> ({ homeScreenViewModel.loadLikedMusic() })
+                    DiscoverSection.Daily -> homeScreenViewModel.dailyRecommendations::retry
+                    else -> null
+                },
+                subtitle = if (section == DiscoverSection.Daily &&
+                    (daily as? DailyRecommendationsState.Ready)?.let { it.basis != DailyRecommendationsState.Basis.PERSONAL } == true
+                ) stringResource(Res.string.daily_mix_fallback) else null,
+            )
+        }
+
         entry<MainNav.Browse> { browse ->
             val browseViewModel = koinViewModel<BrowseViewModel> {
                 parametersOf(browse.path)
@@ -736,42 +829,7 @@ private fun mainNavEntryProvider(
                 contentPadding = contentPadding,
                 actionsViewModel = actionsViewModel,
                 onBack = { multiBackStack.removeLastOrNull() },
-                onNavigateClick = { item ->
-                    when (item) {
-                        is RecommendationFolder ->
-                            if (item.isParentLink) {
-                                // The server's ".." entry maps to our own back navigation.
-                                multiBackStack.removeLastOrNull()
-                            } else {
-                                // BrowseFolder carries an explicit `path`; `uri` is only a fallback.
-                                multiBackStack.add(
-                                    MainNav.Browse(
-                                        path = item.path ?: item.uri,
-                                        title = item.displayName,
-                                    ),
-                                )
-                            }
-
-                        is Artist,
-                        is Album,
-                        is Playlist,
-                        is Podcast,
-                        is Audiobook,
-                        is MediaCollection,
-                        is Genre,
-                        is Track,
-                        is PodcastEpisode,
-                            -> multiBackStack.add(
-                            MainNav.ItemDetails(
-                                itemId = item.itemId,
-                                mediaType = item.mediaType,
-                                providerId = item.provider,
-                            ),
-                        )
-
-                        else -> Unit
-                    }
-                },
+                onNavigateClick = openBrowsedItem,
             )
         }
 
@@ -904,6 +962,9 @@ private sealed interface MainNav : NavKey {
     @Serializable
     data object AiRadio : MainNav
 
+    @Serializable
+    data class DiscoverList(val section: DiscoverSection) : MainNav
+
     /**
      * One level of the folder-style Browse tree. [path] is the server browse path (null = root);
      * [stackingId] keeps stacked levels distinct in the back stack (mirrors [ItemDetails]).
@@ -952,6 +1013,7 @@ private fun rememberMainNavBackStack(bottom: MainNav) = rememberNavBackStack(
                     subclass(MainNav.LibraryList::class, MainNav.LibraryList.serializer())
                     subclass(MainNav.AiRadio::class, MainNav.AiRadio.serializer())
                     subclass(MainNav.Browse::class, MainNav.Browse.serializer())
+                    subclass(MainNav.DiscoverList::class, MainNav.DiscoverList.serializer())
                     subclass(
                         MainNav.ItemDetails::class,
                         MainNav.ItemDetails.serializer(),
