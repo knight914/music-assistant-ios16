@@ -1,0 +1,52 @@
+name: Media owner helper diagnostic
+on:
+  push:
+    branches: ['diag/media-owner-helper-20261201']
+permissions:
+  contents: read
+concurrency:
+  group: media-owner-helper-diagnostic
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build and audit standalone helper 0.0.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifact
+          xcodebuild -version > artifact/toolchain.txt
+          xcrun --sdk iphoneos --show-sdk-version >> artifact/toolchain.txt
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          FLAGS=(-target arm64-apple-ios16.0 -isysroot "$SDK" -fobjc-arc -fblocks -std=gnu11 -Wall -Wextra -Werror)
+          xcrun clang "${FLAGS[@]}" -S -emit-llvm diagnostics/media-owner-helper/ma-owner-helper.m -o artifact/helper.ll
+          xcrun clang "${FLAGS[@]}" diagnostics/media-owner-helper/ma-owner-helper.m -framework Foundation -o artifact/ma-owner-helper
+          codesign --force --sign - --timestamp=none artifact/ma-owner-helper
+          codesign --verify --strict --verbose=2 artifact/ma-owner-helper 2> artifact/signature-verify.txt
+          codesign -d --entitlements :- artifact/ma-owner-helper > artifact/entitlements.txt 2> artifact/signature.txt
+          file artifact/ma-owner-helper > artifact/macho.txt
+          otool -hv artifact/ma-owner-helper >> artifact/macho.txt
+          otool -L artifact/ma-owner-helper > artifact/dependencies.txt
+          otool -l artifact/ma-owner-helper > artifact/load-commands.txt
+          nm -m artifact/ma-owner-helper > artifact/symbols.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          ir = Path('artifact/helper.ll').read_text()
+          assert '_NSConcreteStackBlock' not in ir
+          assert ir.count('@_NSConcreteGlobalBlock') >= 4
+          assert '_Block_object_assign' not in ir and '_Block_object_dispose' not in ir
+          ent = Path('artifact/entitlements.txt').read_text().strip()
+          assert not ent or '<key>' not in ent, 'Unexpected entitlements'
+          Path('artifact/abi-audit.txt').write_text('PASS: three no-capture global blocks; no stack blocks or captured-object helpers.\nPASS: no entitlement keys.\n')
+          PY
+          clang -std=gnu11 -pthread diagnostics/media-owner-helper/ma-owner-lifecycle-test.c -o /tmp/ma-owner-lifecycle-test
+          /tmp/ma-owner-lifecycle-test > artifact/lifecycle-test.txt
+          shasum -a 256 artifact/ma-owner-helper > artifact/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: media-owner-helper-0.0.1-arm64-ios16
+          path: artifact/
+          retention-days: 3
