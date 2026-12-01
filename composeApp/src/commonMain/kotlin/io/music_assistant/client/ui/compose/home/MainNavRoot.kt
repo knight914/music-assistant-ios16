@@ -783,7 +783,7 @@ private fun mainNavEntryProvider(
                     uncachedItems = homeScreenViewModel.loadDiscoverFolder(section)
                 }
             }
-            val (title, items): Pair<String, DataState<List<AppMediaItem>>> = when (section) {
+            val sectionContent: Pair<String, DataState<List<AppMediaItem>>> = when (section) {
                 DiscoverSection.Daily -> stringResource(Res.string.daily_mix) to when (val state = daily) {
                     is DailyRecommendationsState.Ready -> DataState.Data(state.tracks)
                     DailyRecommendationsState.Loading -> DataState.Loading()
@@ -795,6 +795,7 @@ private fun mainNavEntryProvider(
                     home.shortcuts.map { shortcuts -> shortcuts.map { it.item } }
                 is DiscoverSection.Folder -> section.title to (row?.items ?: uncachedItems)
             }
+            val (title, items) = sectionContent
             val isLiked = section == DiscoverSection.Liked
             MediaSectionScreen(
                 dataState = items,
