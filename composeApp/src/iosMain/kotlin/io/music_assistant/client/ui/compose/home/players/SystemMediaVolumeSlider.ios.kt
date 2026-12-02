@@ -141,10 +141,9 @@ internal class SystemOutputVolumeObserver(
         // implementation is not a Kotlin super member; no other keys register here.
     }
 
-    private companion object {
-        const val OUTPUT_VOLUME = "outputVolume"
-    }
 }
+
+private const val OUTPUT_VOLUME = "outputVolume"
 
 private fun Color.toUIColor(): UIColor {
     val srgb = convert(ColorSpaces.Srgb)
