@@ -1161,6 +1161,7 @@ private fun CollapsedPlayerPage(
         chapterProgressEnabled = chapterProgressEnabled,
         livePositionFlow = livePositionFlow,
         transportOnBar = verticalBarArea != null,
+        showVolumeControl = true,
     )
 }
 

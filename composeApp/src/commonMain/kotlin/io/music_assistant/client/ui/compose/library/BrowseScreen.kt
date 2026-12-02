@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -18,6 +19,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -25,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.data.model.client.ClickContext
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.play.PlayMode
+import io.music_assistant.client.data.play.sectionPlayableUris
 import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.ToastHost
@@ -33,6 +36,8 @@ import io.music_assistant.client.ui.compose.common.rememberToastState
 import io.music_assistant.client.ui.compose.common.viewmodel.ActionsViewModel
 import io.music_assistant.client.ui.compose.nav.TopBarLayout
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.action_play_all
+import musicassistantclient.composeapp.generated.resources.action_play_loaded
 import musicassistantclient.composeapp.generated.resources.common_back
 import musicassistantclient.composeapp.generated.resources.library_empty
 import musicassistantclient.composeapp.generated.resources.library_error
@@ -78,38 +83,55 @@ internal fun MediaSectionScreen(
     subtitle: String? = null,
 ) {
     val toastState = rememberToastState()
+    val selectedPlayerId by actionsViewModel.selectedPlayerId.collectAsStateWithLifecycle()
+    val items = when (dataState) {
+        is DataState.Data, is DataState.Stale -> dataState.dataOrNull.orEmpty()
+        else -> emptyList()
+    }
+    val media = remember(items) { items.sectionPlayableUris() }
     LaunchedEffect(Unit) {
         actionsViewModel.toasts.collect { toastState.showToast(it) }
     }
 
     TopBarLayout(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(title ?: stringResource(Res.string.nav_browse))
-                        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelSmall)
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(title ?: stringResource(Res.string.nav_browse))
+                            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelSmall)
+                        }
+                    },
+                    actions = {
+                        if (onRefresh != null) {
+                            TextButton(onClick = onRefresh) { Text(stringResource(Res.string.refresh)) }
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(Res.string.common_back),
+                            )
+                        }
+                    },
+                )
+                if (items.isNotEmpty()) {
+                    Button(
+                        onClick = { actionsViewModel.playSection(media) },
+                        enabled = media.isNotEmpty() && selectedPlayerId != null,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    ) {
+                        Text(stringResource(if (hasMore) Res.string.action_play_loaded else Res.string.action_play_all))
                     }
-                },
-                actions = {
-                    if (onRefresh != null) {
-                        TextButton(onClick = onRefresh) { Text(stringResource(Res.string.refresh)) }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(Res.string.common_back),
-                        )
-                    }
-                },
-            )
+                }
+            }
         },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             ProvideClickActions(clickContext) {
-                when (val state = dataState) {
+                when (dataState) {
                     is DataState.Loading -> CenteredContent { CircularProgressIndicator() }
 
                     is DataState.Error -> CenteredMessage(
@@ -122,7 +144,6 @@ internal fun MediaSectionScreen(
                     is DataState.Data,
                     is DataState.Stale,
                     -> {
-                        val items = state.dataOrNull.orEmpty()
                         if (items.isEmpty()) {
                             CenteredMessage(stringResource(Res.string.library_empty))
                         } else {

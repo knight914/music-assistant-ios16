@@ -20,9 +20,44 @@ import io.music_assistant.client.ui.compose.common.icons.VolumeIcon
 import io.music_assistant.client.ui.compose.common.icons.VolumeMutedIcon
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_mute
+import musicassistantclient.composeapp.generated.resources.cd_player_volume
 import musicassistantclient.composeapp.generated.resources.cd_unmute
+import musicassistantclient.composeapp.generated.resources.common_done
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
+
+@Composable
+internal fun CompactPlayerVolumeButton(
+    player: PlayerData,
+    colors: PlayerColors,
+    playerAction: (PlayerData, PlayerAction) -> Unit,
+) {
+    val usesSystemVolume = player.isLocal && hasSystemMediaVolumeSlider
+    if (!usesSystemVolume && !player.player.canControlVolume) return
+
+    var open by remember(player.player.id, usesSystemVolume) { mutableStateOf(false) }
+    val label = stringResource(Res.string.cd_player_volume, player.player.name)
+    IconButton(onClick = { open = true }) {
+        Icon(
+            imageVector = if (!usesSystemVolume && player.player.currentMuteState) VolumeMutedIcon else VolumeIcon,
+            contentDescription = label,
+            tint = colors.controlTint,
+        )
+    }
+
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(label) },
+            text = { PlayerVolumeControls(player, colors, playerAction) },
+            confirmButton = {
+                TextButton(onClick = { open = false }) {
+                    Text(stringResource(Res.string.common_done))
+                }
+            },
+        )
+    }
+}
 
 @Composable
 internal fun PlayerVolumeControls(

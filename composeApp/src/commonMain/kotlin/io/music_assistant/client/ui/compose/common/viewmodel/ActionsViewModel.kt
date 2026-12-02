@@ -16,6 +16,7 @@ import io.music_assistant.client.data.model.server.supportsFavoriteCurrentlyPlay
 import io.music_assistant.client.data.play.PlayDispatcher
 import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.data.play.PlayRequest
+import io.music_assistant.client.data.play.sectionPlayRequest
 import io.music_assistant.client.data.repository.MediaItemChange
 import io.music_assistant.client.data.repository.MediaItemRepository
 import io.music_assistant.client.ui.compose.common.items.LibraryActions
@@ -188,6 +189,13 @@ class ActionsViewModel(
                 }
                 .onFailure { _toasts.emit(getString(Res.string.toast_error_mark_unplayed)) }
         }
+    }
+
+    internal val selectedPlayerId = dataSource.selectedPlayerId
+
+    internal fun playSection(media: List<String>) {
+        val queueId = dataSource.selectedPlayer?.queueOrPlayerId ?: return
+        sectionPlayRequest(queueId, media)?.let(playDispatcher::play)
     }
 
     fun onPlayClick(item: AppMediaItem, mode: PlayMode) {

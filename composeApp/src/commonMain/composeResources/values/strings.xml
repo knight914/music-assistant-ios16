@@ -37,6 +37,7 @@
   <string name="action_play">Play</string>
   <string name="action_play_album_from_here">Play album from here</string>
   <string name="action_play_all">Play all</string>
+  <string name="action_play_loaded">Play loaded items</string>
   <string name="action_play_all_shuffled">Play all shuffled</string>
   <string name="action_play_from_beginning">Play from beginning</string>
   <string name="action_play_from_here">Play from here</string>

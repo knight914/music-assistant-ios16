@@ -18,7 +18,8 @@
   <string name="action_pause">暂停</string>
   <string name="action_play">播放</string>
   <string name="action_play_album_from_here">从这里播放专辑</string>
-  <string name="action_play_all">全部播放</string>
+  <string name="action_play_all">播放全部</string>
+  <string name="action_play_loaded">播放已加载项目</string>
   <string name="action_play_from_here">从这里开始播放</string>
   <string name="action_play_next">播放下一首</string>
   <string name="action_play_now">立刻播放</string>
