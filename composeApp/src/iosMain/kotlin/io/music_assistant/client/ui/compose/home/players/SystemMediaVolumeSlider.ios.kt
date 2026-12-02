@@ -110,19 +110,31 @@ internal fun createSystemMediaVolumeView(): MPVolumeView =
     }
 
 /** Owns exactly one KVO registration. Callback delivery is main-thread-only. */
-internal class SystemOutputVolumeObserver(
-    private val session: AVAudioSession,
+internal class SystemOutputVolumeObserver internal constructor(
+    private val source: NSObject,
+    private val readVolume: () -> Float,
+    private val enqueueDelivery: (() -> Unit) -> Unit,
     private var onVolume: ((Float) -> Unit)?,
 ) : NSObject(), MAOutputVolumeObservingProtocol {
+    // Production always uses the real session and asynchronous main delivery.
+    // Tests substitute only the source/getter/scheduler, not KVO registration
+    // or Objective-C selector dispatch. This avoids pumping unrelated UIKit work.
+    constructor(session: AVAudioSession, onVolume: (Float) -> Unit) : this(
+        source = session,
+        readVolume = { MAReadOutputVolume(session) },
+        enqueueDelivery = { delivery -> dispatch_async(dispatch_get_main_queue()) { delivery() } },
+        onVolume = onVolume,
+    )
+
     private var observing = false
 
     fun start() {
         if (observing || onVolume == null) return
         observing = true
-        session.addObserver(this, forKeyPath = OUTPUT_VOLUME, options = 0u, context = null)
+        source.addObserver(this, forKeyPath = OUTPUT_VOLUME, options = 0u, context = null)
         // Read after registration so a change between first render and effect
         // startup is not lost. Never change category, route or session activity.
-        onVolume?.invoke(MAReadOutputVolume(session))
+        onVolume?.invoke(readVolume())
     }
 
     fun dispose() {
@@ -130,7 +142,7 @@ internal class SystemOutputVolumeObserver(
         onVolume = null
         if (!observing) return
         observing = false
-        session.removeObserver(this, forKeyPath = OUTPUT_VOLUME)
+        source.removeObserver(this, forKeyPath = OUTPUT_VOLUME)
     }
 
     override fun observeValueForKeyPath(
@@ -142,8 +154,8 @@ internal class SystemOutputVolumeObserver(
         if (keyPath == OUTPUT_VOLUME) {
             // KVO may arrive off-main. Read current value at delivery rather than
             // replaying stale snapshots when hardware keys are pressed rapidly.
-            dispatch_async(dispatch_get_main_queue()) {
-                if (observing) onVolume?.invoke(MAReadOutputVolume(session))
+            enqueueDelivery {
+                if (observing) onVolume?.invoke(readVolume())
             }
         }
         // This final observer owns only outputVolume. NSObject's category

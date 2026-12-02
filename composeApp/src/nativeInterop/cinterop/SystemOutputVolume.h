@@ -17,13 +17,19 @@ static inline float MAReadOutputVolume(AVAudioSession * _Nonnull session) {
     return session.outputVolume;
 }
 
+// A test-owned NSObject implements this getter so Foundation KVC/KVO can
+// observe outputVolume without broadcasting fake changes on AVAudioSession.
+@protocol MAOutputVolumeSource <NSObject>
+- (float)outputVolume;
+@end
+
 // Use Objective-C dispatch in the regression test, not a direct Kotlin call.
 static inline void MADeliverOutputVolumeNotification(
     id<MAOutputVolumeObserving> _Nonnull observer,
-    AVAudioSession * _Nonnull session
+    NSObject * _Nonnull source
 ) {
     [observer observeValueForKeyPath:@"outputVolume"
-                           ofObject:session
+                           ofObject:source
                              change:nil
                             context:NULL];
 }
