@@ -37,7 +37,7 @@ class SystemMediaVolumeSliderTest {
     }
 
     @Test
-    fun nativeTrackAndThumbStayCenteredInVolumeRowAfterResize() = onMainThread {
+    fun publicSliderAndThumbRectsStayCenteredInVolumeRowAfterResize() = onMainThread {
         val view = createSystemMediaVolumeView()
         val row = platform.UIKit.UIView()
         row.addSubview(view)
@@ -49,12 +49,11 @@ class SystemMediaVolumeSliderTest {
             view.setMaximumVolumeSliderImage(volumeTrackImage(Color.Gray), platform.UIKit.UIControlStateNormal)
             view.setVolumeThumbImage(volumeThumbImage(Color.Red), platform.UIKit.UIControlStateNormal)
 
-            // Read native geometry only. Never set a native slider's frame/value
-            // or depend on private class names: MPVolumeView owns all mutations.
-            fun sliders(parent: platform.UIKit.UIView): List<platform.UIKit.UISlider> =
-                parent.subviews.filterIsInstance<platform.UIKit.UIView>().flatMap {
-                    if (it is platform.UIKit.UISlider) listOf(it) else sliders(it)
-                }
+            // Headless simulators need not instantiate MPVolumeView's internal
+            // UISlider, even after layout. Exercise its public geometry hooks:
+            // these return MPVolumeView-local rectangles without a window/audio
+            // route or writes to the system volume. Rendered track pixels still
+            // require an on-device check; volumeSliderRect is the slider area.
 
             for ((width, height) in listOf(200.0 to 36.0, 320.0 to 48.0, 160.0 to 36.0)) {
                 row.setFrame(platform.CoreGraphics.CGRectMake(0.0, 0.0, width, height))
@@ -70,15 +69,25 @@ class SystemMediaVolumeSliderTest {
                 assertEquals(defaultRect.useContents { size.height }, rect.useContents { size.height })
                 assertEquals(expectedCenter, rect.useContents { origin.y + size.height / 2.0 }, 0.5)
 
-                val slider = sliders(view).single()
-                slider.layoutIfNeeded()
-                val track = slider.trackRectForBounds(slider.bounds)
-                val thumb = slider.thumbRectForBounds(slider.bounds, trackRect = track, value = slider.value)
-                for ((name, nativeRect) in listOf("track" to track, "thumb" to thumb)) {
-                    val rowRect = row.convertRect(nativeRect, fromView = slider)
+                assertTrue(rect.useContents { size.width > 0.0 && size.height > 0.0 },
+                    "The public slider rectangle must be nonempty at ${width}x$height")
+                val thumbCenters = listOf(0f, 0.5f, 1f).map { value ->
+                    val thumb = view.volumeThumbRectForBounds(
+                        view.bounds, volumeSliderRect = rect, value = value,
+                    )
+                    thumb.useContents {
+                        assertTrue(size.width > 0.0 && size.height > 0.0,
+                            "The public thumb rectangle must be nonempty at value=$value")
+                    }
+                    val rowRect = row.convertRect(thumb, fromView = view)
                     assertEquals(expectedCenter, rowRect.useContents { origin.y + size.height / 2.0 }, 0.5,
-                        "Native $name must share the speaker/value row center at ${width}x$height")
+                        "Native thumb must share the row center at ${width}x$height, value=$value")
+                    rowRect.useContents { origin.x + size.width / 2.0 }
                 }
+                assertTrue(thumbCenters.all { it.isFinite() }, "Thumb centers must be finite")
+                assertTrue(thumbCenters[1] > minOf(thumbCenters[0], thumbCenters[2]) &&
+                    thumbCenters[1] < maxOf(thumbCenters[0], thumbCenters[2]),
+                    "Native thumb must move across the slider as volume changes (including RTL)")
             }
         } finally {
             view.removeFromSuperview()
