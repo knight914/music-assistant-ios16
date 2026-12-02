@@ -26,6 +26,8 @@ import androidx.compose.ui.viewinterop.UIKitView
 import io.music_assistant.client.ui.inactive
 import io.music_assistant.client.ui.compose.common.icons.VolumeIcon
 import io.music_assistant.client.ui.compose.common.icons.VolumeMutedIcon
+import io.music_assistant.client.interop.volume.MAOutputVolumeObservingProtocol
+import io.music_assistant.client.interop.volume.MAReadOutputVolume
 import kotlinx.cinterop.COpaquePointer
 import platform.AVFAudio.AVAudioSession
 import platform.CoreGraphics.CGRectMake
@@ -46,7 +48,7 @@ internal actual fun SystemMediaVolumeSlider(modifier: Modifier, tint: Color) {
     val minimumTrack = remember(tint) { volumeTrackImage(tint) }
     val maximumTrack = remember(tint) { volumeTrackImage(tint.inactive()) }
     val thumb = remember(tint) { volumeThumbImage(tint) }
-    var volume by remember(session) { mutableStateOf(systemVolumePercent(session.outputVolume)) }
+    var volume by remember(session) { mutableStateOf(systemVolumePercent(MAReadOutputVolume(session))) }
     DisposableEffect(session) {
         val observer = SystemOutputVolumeObserver(session) { volume = systemVolumePercent(it) }
         observer.start()
@@ -102,7 +104,7 @@ internal actual fun SystemMediaVolumeSlider(modifier: Modifier, tint: Color) {
 internal class SystemOutputVolumeObserver(
     private val session: AVAudioSession,
     private var onVolume: ((Float) -> Unit)?,
-) : NSObject() {
+) : NSObject(), MAOutputVolumeObservingProtocol {
     private var observing = false
 
     fun start() {
@@ -111,7 +113,7 @@ internal class SystemOutputVolumeObserver(
         session.addObserver(this, forKeyPath = OUTPUT_VOLUME, options = 0u, context = null)
         // Read after registration so a change between first render and effect
         // startup is not lost. Never change category, route or session activity.
-        onVolume?.invoke(session.outputVolume)
+        onVolume?.invoke(MAReadOutputVolume(session))
     }
 
     fun dispose() {
@@ -132,11 +134,11 @@ internal class SystemOutputVolumeObserver(
             // KVO may arrive off-main. Read current value at delivery rather than
             // replaying stale snapshots when hardware keys are pressed rapidly.
             dispatch_async(dispatch_get_main_queue()) {
-                if (observing) onVolume?.invoke(session.outputVolume)
+                if (observing) onVolume?.invoke(MAReadOutputVolume(session))
             }
-        } else {
-            super.observeValueForKeyPath(keyPath, ofObject, change, context)
         }
+        // This final observer owns only outputVolume. NSObject's category
+        // implementation is not a Kotlin super member; no other keys register here.
     }
 
     private companion object {

@@ -1,0 +1,6 @@
+language = Objective-C
+package = io.music_assistant.client.interop.volume
+headers = SystemOutputVolume.h
+headerFilter = SystemOutputVolume.h
+compilerOpts = -framework Foundation -framework AVFAudio
+linkerOpts = -framework Foundation -framework AVFAudio
