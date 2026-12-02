@@ -136,7 +136,6 @@ fun CompactPlayerItem(
     livePositionFlow: Flow<Double>? = null,
     // True where the vertical bar carries Play and Next, as beside the collapsed player.
     transportOnBar: Boolean = false,
-    showVolumeControl: Boolean = false,
 ) {
     val currentMedia = item.player.currentMedia
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -289,10 +288,6 @@ fun CompactPlayerItem(
                     chapterProgressEnabled = chapterProgressEnabled,
                 )
             }
-        }
-
-        if (showVolumeControl) {
-            CompactPlayerVolumeButton(item, colors, playerAction)
         }
 
         if (onSelectPlayer != null) {

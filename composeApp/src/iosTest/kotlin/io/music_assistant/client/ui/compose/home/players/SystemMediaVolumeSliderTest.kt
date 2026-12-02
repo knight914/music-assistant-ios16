@@ -37,6 +37,55 @@ class SystemMediaVolumeSliderTest {
     }
 
     @Test
+    fun nativeTrackAndThumbStayCenteredInVolumeRowAfterResize() = onMainThread {
+        val view = createSystemMediaVolumeView()
+        val row = platform.UIKit.UIView()
+        row.addSubview(view)
+        val reference = platform.MediaPlayer.MPVolumeView(
+            frame = platform.CoreGraphics.CGRectMake(0.0, 0.0, 0.0, 0.0),
+        ).apply { showsRouteButton = false }
+        try {
+            view.setMinimumVolumeSliderImage(volumeTrackImage(Color.Red), platform.UIKit.UIControlStateNormal)
+            view.setMaximumVolumeSliderImage(volumeTrackImage(Color.Gray), platform.UIKit.UIControlStateNormal)
+            view.setVolumeThumbImage(volumeThumbImage(Color.Red), platform.UIKit.UIControlStateNormal)
+
+            // Read native geometry only. Never set a native slider's frame/value
+            // or depend on private class names: MPVolumeView owns all mutations.
+            fun sliders(parent: platform.UIKit.UIView): List<platform.UIKit.UISlider> =
+                parent.subviews.filterIsInstance<platform.UIKit.UIView>().flatMap {
+                    if (it is platform.UIKit.UISlider) listOf(it) else sliders(it)
+                }
+
+            for ((width, height) in listOf(200.0 to 36.0, 320.0 to 48.0, 160.0 to 36.0)) {
+                row.setFrame(platform.CoreGraphics.CGRectMake(0.0, 0.0, width, height))
+                view.setFrame(row.bounds)
+                view.setNeedsLayout()
+                row.layoutIfNeeded()
+                view.layoutIfNeeded()
+                val expectedCenter = row.bounds.useContents { origin.y + size.height / 2.0 }
+                val rect = view.volumeSliderRectForBounds(view.bounds)
+                val defaultRect = reference.volumeSliderRectForBounds(view.bounds)
+                assertEquals(defaultRect.useContents { origin.x }, rect.useContents { origin.x })
+                assertEquals(defaultRect.useContents { size.width }, rect.useContents { size.width })
+                assertEquals(defaultRect.useContents { size.height }, rect.useContents { size.height })
+                assertEquals(expectedCenter, rect.useContents { origin.y + size.height / 2.0 }, 0.5)
+
+                val slider = sliders(view).single()
+                slider.layoutIfNeeded()
+                val track = slider.trackRectForBounds(slider.bounds)
+                val thumb = slider.thumbRectForBounds(slider.bounds, trackRect = track, value = slider.value)
+                for ((name, nativeRect) in listOf("track" to track, "thumb" to thumb)) {
+                    val rowRect = row.convertRect(nativeRect, fromView = slider)
+                    assertEquals(expectedCenter, rowRect.useContents { origin.y + size.height / 2.0 }, 0.5,
+                        "Native $name must share the speaker/value row center at ${width}x$height")
+                }
+            }
+        } finally {
+            view.removeFromSuperview()
+        }
+    }
+
+    @Test
     fun appearanceAssetsMatchRemoteRowDimensions() = onMainThread {
         volumeTrackImage(Color.Red).size.useContents {
             assertEquals(5.0, width)

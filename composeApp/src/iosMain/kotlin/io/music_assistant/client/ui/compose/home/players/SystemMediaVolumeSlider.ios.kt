@@ -29,6 +29,9 @@ import io.music_assistant.client.ui.compose.common.icons.VolumeMutedIcon
 import io.music_assistant.client.interop.volume.MAOutputVolumeObservingProtocol
 import io.music_assistant.client.interop.volume.MAReadOutputVolume
 import kotlinx.cinterop.COpaquePointer
+import kotlinx.cinterop.CValue
+import kotlinx.cinterop.useContents
+import platform.CoreGraphics.CGRect
 import platform.AVFAudio.AVAudioSession
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
@@ -101,8 +104,24 @@ internal fun systemMediaVolumeInteropProperties(): UIKitInteropProperties = UIKi
     placedAsOverlay = true,
 )
 
+/**
+ * MPVolumeView's default slider rect is not vertically centered in a taller row.
+ * Use its public layout hook, retaining the native horizontal inset and height;
+ * only derive y from the actual row bounds, rather than a device-specific offset.
+ * MPVolumeView still owns the slider, its thumb, gestures and system-volume writes.
+ */
+private class RowCenteredVolumeView : MPVolumeView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)) {
+    override fun volumeSliderRectForBounds(bounds: CValue<CGRect>): CValue<CGRect> {
+        val nativeRect = super.volumeSliderRectForBounds(bounds)
+        val rowMidY = bounds.useContents { origin.y + size.height / 2.0 }
+        return nativeRect.useContents {
+            CGRectMake(origin.x, rowMidY - size.height / 2.0, size.width, size.height)
+        }
+    }
+}
+
 internal fun createSystemMediaVolumeView(): MPVolumeView =
-    MPVolumeView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)).apply {
+    RowCenteredVolumeView().apply {
         // Route selection remains in the existing AirPlay picker.
         showsRouteButton = false
         backgroundColor = UIColor.clearColor
