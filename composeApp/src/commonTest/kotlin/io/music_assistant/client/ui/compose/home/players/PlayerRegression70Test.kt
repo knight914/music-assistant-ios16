@@ -41,6 +41,10 @@ class PlayerRegression70Test {
         assertTrue(plays.width >= 39f && plays.right <= 393f)
         val clicks = onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue(clicks.size == 3, "mini must expose previous/play/next: ${clicks.size}")
+        // Even a volume-capable remote player must not regain a mini volume row.
+        onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo),
+            useUnmergedTree = true).assertCountEquals(0)
+        onNodeWithTag("full-player-volume", useUnmergedTree = true).assertDoesNotExist()
         val art = onAllNodes(hasContentDescription(item.player.currentMedia?.title.orEmpty()), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue(art.any { it.boundsInRoot.width >= 48f }, "mini cover must not be squeezed out")
     }

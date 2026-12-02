@@ -33,6 +33,7 @@ import kotlinx.cinterop.CValue
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGRect
 import platform.AVFAudio.AVAudioSession
+import platform.CoreGraphics.CGRectIsEmpty
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.*
@@ -105,19 +106,31 @@ internal fun systemMediaVolumeInteropProperties(): UIKitInteropProperties = UIKi
 )
 
 /**
- * MPVolumeView's default slider rect is not vertically centered in a taller row.
- * Use its public layout hook, retaining the native horizontal inset and height;
- * only derive y from the actual row bounds, rather than a device-specific offset.
- * MPVolumeView still owns the slider, its thumb, gestures and system-volume writes.
+ * Pure transformation of the actual superclass rect: preserve native x/width/height
+ * and center only y in row-local bounds (including a nonzero bounds origin).
+ * An empty native rect means no slider geometry is available; return it unchanged,
+ * not a fabricated slider or an empty rect relocated to an apparent row center.
+ * This proves geometry only, not native thumb/track rendering or route availability.
+ */
+internal fun centerNativeVolumeSliderRect(
+    bounds: CValue<CGRect>,
+    nativeRect: CValue<CGRect>,
+): CValue<CGRect> {
+    if (CGRectIsEmpty(nativeRect)) return nativeRect
+    val rowMidY = bounds.useContents { origin.y + size.height / 2.0 }
+    return nativeRect.useContents {
+        CGRectMake(origin.x, rowMidY - size.height / 2.0, size.width, size.height)
+    }
+}
+
+/**
+ * MPVolumeView still owns the slider, thumb, gestures and system-volume writes.
+ * Headless simulators may supply an empty superclass rect; no fallback is created.
+ * Rendered centering must also be validated on a device with a real volume route.
  */
 private class RowCenteredVolumeView : MPVolumeView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)) {
-    override fun volumeSliderRectForBounds(bounds: CValue<CGRect>): CValue<CGRect> {
-        val nativeRect = super.volumeSliderRectForBounds(bounds)
-        val rowMidY = bounds.useContents { origin.y + size.height / 2.0 }
-        return nativeRect.useContents {
-            CGRectMake(origin.x, rowMidY - size.height / 2.0, size.width, size.height)
-        }
-    }
+    override fun volumeSliderRectForBounds(bounds: CValue<CGRect>): CValue<CGRect> =
+        centerNativeVolumeSliderRect(bounds, super.volumeSliderRectForBounds(bounds))
 }
 
 internal fun createSystemMediaVolumeView(): MPVolumeView =

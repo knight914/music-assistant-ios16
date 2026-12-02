@@ -37,60 +37,77 @@ class SystemMediaVolumeSliderTest {
     }
 
     @Test
-    fun publicSliderAndThumbRectsStayCenteredInVolumeRowAfterResize() = onMainThread {
+    fun pureGeometryCentersNonemptyNativeRectWithoutChangingNativeInsetsOrSize() {
+        // Explicit input/expected tuples, not MPVolumeView availability assumptions.
+        // Bounds x/y need not be zero; native x is already in bounds coordinates.
+        data class Case(val bounds: List<Double>, val native: List<Double>, val expected: List<Double>)
+        val cases = listOf(
+            Case(listOf(0.0, 0.0, 200.0, 36.0), listOf(8.0, 2.0, 180.0, 20.0), listOf(8.0, 8.0, 180.0, 20.0)),
+            Case(listOf(0.0, 0.0, 320.0, 48.0), listOf(12.0, -3.0, 284.0, 16.0), listOf(12.0, 16.0, 284.0, 16.0)),
+            Case(listOf(0.0, 0.0, 160.0, 36.0), listOf(3.0, 10.0, 150.0, 24.0), listOf(3.0, 6.0, 150.0, 24.0)),
+            Case(listOf(40.0, 70.0, 200.0, 60.0), listOf(47.0, 71.0, 178.0, 18.0), listOf(47.0, 91.0, 178.0, 18.0)),
+            Case(listOf(-30.0, -20.0, 120.0, 35.0), listOf(-25.0, 9.0, 111.0, 15.0), listOf(-25.0, -10.0, 111.0, 15.0)),
+            Case(listOf(2.5, 7.25, 101.5, 37.5), listOf(6.25, 0.0, 91.0, 15.5), listOf(6.25, 18.25, 91.0, 15.5)),
+            // Taller native geometry is centered, not clamped or rescaled.
+            Case(listOf(0.0, 5.0, 100.0, 10.0), listOf(4.0, 0.0, 92.0, 20.0), listOf(4.0, 0.0, 92.0, 20.0)),
+        )
+        for ((bounds, native, expected) in cases) {
+            val result = centerNativeVolumeSliderRect(bounds.toRect(), native.toRect())
+            assertRectFields(expected, result)
+            result.useContents {
+                assertEquals(bounds[1] + bounds[3] / 2.0, origin.y + size.height / 2.0, 0.000001)
+            }
+            // Repeated layout must not accumulate offsets.
+            assertRectFields(expected, centerNativeVolumeSliderRect(bounds.toRect(), result))
+        }
+    }
+
+    @Test
+    fun pureGeometryLeavesEmptyNativeRectsUnchangedInsteadOfInventingSlider() {
+        val bounds = platform.CoreGraphics.CGRectMake(40.0, 70.0, 200.0, 60.0)
+        for (empty in listOf(
+            listOf(0.0, 0.0, 0.0, 0.0),
+            listOf(7.0, 9.0, 0.0, 16.0),
+            listOf(-3.0, -5.0, 80.0, 0.0),
+            listOf(4.0, 6.0, 0.0, 0.0),
+        )) {
+            val result = centerNativeVolumeSliderRect(bounds, empty.toRect())
+            assertRectFields(empty, result)
+            assertTrue(platform.CoreGraphics.CGRectIsEmpty(result), "No native rect must remain no slider")
+        }
+    }
+
+    @Test
+    fun productionLayoutHookAppliesGeometryPolicyToActualSuperclassResponse() = onMainThread {
+        // This is hook wiring/empty-response policy coverage, NOT a rendered
+        // slider/track/thumb test. Both views can return EMPTY in headless iOS.
+        // Compare every field unconditionally: do not skip if native is absent,
+        // assert a synthetic slider, or claim a native rendered-center pass.
         val view = createSystemMediaVolumeView()
-        val row = platform.UIKit.UIView()
-        row.addSubview(view)
         val reference = platform.MediaPlayer.MPVolumeView(
             frame = platform.CoreGraphics.CGRectMake(0.0, 0.0, 0.0, 0.0),
         ).apply { showsRouteButton = false }
-        try {
-            view.setMinimumVolumeSliderImage(volumeTrackImage(Color.Red), platform.UIKit.UIControlStateNormal)
-            view.setMaximumVolumeSliderImage(volumeTrackImage(Color.Gray), platform.UIKit.UIControlStateNormal)
-            view.setVolumeThumbImage(volumeThumbImage(Color.Red), platform.UIKit.UIControlStateNormal)
+        for ((width, height) in listOf(200.0 to 36.0, 320.0 to 48.0, 160.0 to 36.0)) {
+            val bounds = platform.CoreGraphics.CGRectMake(0.0, 0.0, width, height)
+            view.setFrame(bounds)
+            reference.setFrame(bounds)
+            val nativeRect = reference.volumeSliderRectForBounds(bounds)
+            val expected = centerNativeVolumeSliderRect(bounds, nativeRect)
+            val actual = view.volumeSliderRectForBounds(bounds)
+            assertRectFields(expected.useContents { listOf(origin.x, origin.y, size.width, size.height) }, actual)
+            assertEquals(platform.CoreGraphics.CGRectIsEmpty(nativeRect), platform.CoreGraphics.CGRectIsEmpty(actual),
+                "Production must not fabricate geometry when the superclass returns EMPTY")
+        }
+    }
 
-            // Headless simulators need not instantiate MPVolumeView's internal
-            // UISlider, even after layout. Exercise its public geometry hooks:
-            // these return MPVolumeView-local rectangles without a window/audio
-            // route or writes to the system volume. Rendered track pixels still
-            // require an on-device check; volumeSliderRect is the slider area.
+    private fun List<Double>.toRect() = platform.CoreGraphics.CGRectMake(this[0], this[1], this[2], this[3])
 
-            for ((width, height) in listOf(200.0 to 36.0, 320.0 to 48.0, 160.0 to 36.0)) {
-                row.setFrame(platform.CoreGraphics.CGRectMake(0.0, 0.0, width, height))
-                view.setFrame(row.bounds)
-                view.setNeedsLayout()
-                row.layoutIfNeeded()
-                view.layoutIfNeeded()
-                val expectedCenter = row.bounds.useContents { origin.y + size.height / 2.0 }
-                val rect = view.volumeSliderRectForBounds(view.bounds)
-                val defaultRect = reference.volumeSliderRectForBounds(view.bounds)
-                assertEquals(defaultRect.useContents { origin.x }, rect.useContents { origin.x })
-                assertEquals(defaultRect.useContents { size.width }, rect.useContents { size.width })
-                assertEquals(defaultRect.useContents { size.height }, rect.useContents { size.height })
-                assertEquals(expectedCenter, rect.useContents { origin.y + size.height / 2.0 }, 0.5)
-
-                assertTrue(rect.useContents { size.width > 0.0 && size.height > 0.0 },
-                    "The public slider rectangle must be nonempty at ${width}x$height")
-                val thumbCenters = listOf(0f, 0.5f, 1f).map { value ->
-                    val thumb = view.volumeThumbRectForBounds(
-                        view.bounds, volumeSliderRect = rect, value = value,
-                    )
-                    thumb.useContents {
-                        assertTrue(size.width > 0.0 && size.height > 0.0,
-                            "The public thumb rectangle must be nonempty at value=$value")
-                    }
-                    val rowRect = row.convertRect(thumb, fromView = view)
-                    assertEquals(expectedCenter, rowRect.useContents { origin.y + size.height / 2.0 }, 0.5,
-                        "Native thumb must share the row center at ${width}x$height, value=$value")
-                    rowRect.useContents { origin.x + size.width / 2.0 }
-                }
-                assertTrue(thumbCenters.all { it.isFinite() }, "Thumb centers must be finite")
-                assertTrue(thumbCenters[1] > minOf(thumbCenters[0], thumbCenters[2]) &&
-                    thumbCenters[1] < maxOf(thumbCenters[0], thumbCenters[2]),
-                    "Native thumb must move across the slider as volume changes (including RTL)")
-            }
-        } finally {
-            view.removeFromSuperview()
+    private fun assertRectFields(expected: List<Double>, actual: kotlinx.cinterop.CValue<platform.CoreGraphics.CGRect>) {
+        actual.useContents {
+            assertEquals(expected[0], origin.x, 0.000001, "x / native horizontal inset")
+            assertEquals(expected[1], origin.y, 0.000001, "y")
+            assertEquals(expected[2], size.width, 0.000001, "width")
+            assertEquals(expected[3], size.height, 0.000001, "height")
         }
     }
 
