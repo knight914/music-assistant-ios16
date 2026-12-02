@@ -2,44 +2,172 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
+import io.music_assistant.client.ui.inactive
+import io.music_assistant.client.ui.compose.common.icons.VolumeIcon
+import io.music_assistant.client.ui.compose.common.icons.VolumeMutedIcon
+import kotlinx.cinterop.COpaquePointer
+import platform.AVFAudio.AVAudioSession
 import platform.CoreGraphics.CGRectMake
+import platform.CoreGraphics.CGSizeMake
+import platform.Foundation.*
 import platform.MediaPlayer.MPVolumeView
-import platform.UIKit.UIColor
+import platform.UIKit.*
+import platform.darwin.NSObject
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 
 internal actual val hasSystemMediaVolumeSlider: Boolean = true
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal actual fun SystemMediaVolumeSlider(modifier: Modifier, tint: Color) {
-    UIKitView(
-        factory = {
-            MPVolumeView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)).apply {
-                // Route selection remains in the existing AirPlay picker.
-                showsRouteButton = false
-            }
-        },
+    val session = remember { AVAudioSession.sharedInstance() }
+    val minimumTrack = remember(tint) { volumeTrackImage(tint) }
+    val maximumTrack = remember(tint) { volumeTrackImage(tint.inactive()) }
+    val thumb = remember(tint) { volumeThumbImage(tint) }
+    var volume by remember(session) { mutableStateOf(systemVolumePercent(session.outputVolume)) }
+    DisposableEffect(session) {
+        val observer = SystemOutputVolumeObserver(session) { volume = systemVolumePercent(it) }
+        observer.start()
+        onDispose { observer.dispose() }
+    }
+
+    // Match the remote-player row. The speaker is an indicator, not a fake mute
+    // button: AVAudioSession exposes no public system-volume setter/mute API.
+    Row(
         modifier = modifier,
-        update = { view ->
-            val srgb = tint.convert(ColorSpaces.Srgb)
-            view.tintColor = UIColor(
-                red = srgb.red.toDouble(),
-                green = srgb.green.toDouble(),
-                blue = srgb.blue.toDouble(),
-                alpha = srgb.alpha.toDouble(),
-            )
-        },
-        properties = UIKitInteropProperties(
-            // Give slider drags to UIKit rather than the horizontal player pager.
-            interactionMode = UIKitInteropInteractionMode.NonCooperative,
-            isNativeAccessibilityEnabled = true,
-        ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            imageVector = if (volume == 0) VolumeMutedIcon else VolumeIcon,
+            contentDescription = null,
+            modifier = Modifier.size(24.dp),
+            tint = tint,
+        )
+        UIKitView(
+            factory = {
+                MPVolumeView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)).apply {
+                    // Route selection remains in the existing AirPlay picker.
+                    showsRouteButton = false
+                    backgroundColor = UIColor.clearColor
+                    opaque = false
+                }
+            },
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            update = { view ->
+                view.backgroundColor = UIColor.clearColor
+                view.opaque = false
+                view.tintColor = tint.toUIColor()
+                // Public MPVolumeView appearance APIs only. No UISlider subview
+                // lookup or programmatic writes to the system volume.
+                for (state in listOf(UIControlStateNormal, UIControlStateHighlighted, UIControlStateDisabled)) {
+                    view.setMinimumVolumeSliderImage(minimumTrack, forState = state)
+                    view.setMaximumVolumeSliderImage(maximumTrack, forState = state)
+                    view.setVolumeThumbImage(thumb, forState = state)
+                }
+            },
+            properties = UIKitInteropProperties(
+                // Native slider owns drags, not the horizontal player pager.
+                interactionMode = UIKitInteropInteractionMode.NonCooperative,
+                isNativeAccessibilityEnabled = true,
+            ),
+        )
+        VolumeValue(volume = volume, style = MaterialTheme.typography.bodyMedium, color = tint)
+    }
+}
+
+/** Owns exactly one KVO registration. Callback delivery is main-thread-only. */
+internal class SystemOutputVolumeObserver(
+    private val session: AVAudioSession,
+    private var onVolume: ((Float) -> Unit)?,
+) : NSObject() {
+    private var observing = false
+
+    fun start() {
+        if (observing || onVolume == null) return
+        observing = true
+        session.addObserver(this, forKeyPath = OUTPUT_VOLUME, options = 0u, context = null)
+        // Read after registration so a change between first render and effect
+        // startup is not lost. Never change category, route or session activity.
+        onVolume?.invoke(session.outputVolume)
+    }
+
+    fun dispose() {
+        // Invalidate before removal: queued main-thread deliveries become no-ops.
+        onVolume = null
+        if (!observing) return
+        observing = false
+        session.removeObserver(this, forKeyPath = OUTPUT_VOLUME)
+    }
+
+    override fun observeValueForKeyPath(
+        keyPath: String?,
+        ofObject: Any?,
+        change: Map<Any?, *>?,
+        context: COpaquePointer?,
+    ) {
+        if (keyPath == OUTPUT_VOLUME) {
+            // KVO may arrive off-main. Read current value at delivery rather than
+            // replaying stale snapshots when hardware keys are pressed rapidly.
+            dispatch_async(dispatch_get_main_queue()) {
+                if (observing) onVolume?.invoke(session.outputVolume)
+            }
+        } else {
+            super.observeValueForKeyPath(keyPath, ofObject, change, context)
+        }
+    }
+
+    private companion object {
+        const val OUTPUT_VOLUME = "outputVolume"
+    }
+}
+
+private fun Color.toUIColor(): UIColor {
+    val srgb = convert(ColorSpaces.Srgb)
+    return UIColor(
+        red = srgb.red.toDouble(), green = srgb.green.toDouble(),
+        blue = srgb.blue.toDouble(), alpha = srgb.alpha.toDouble(),
     )
 }
+
+// Small resizable, transparent images reproduce the remote row's 4 pt track
+// and 16 pt circular thumb while preserving MPVolumeView's native interaction.
+private fun transparentImageRenderer(width: Double, height: Double): UIGraphicsImageRenderer =
+    UIGraphicsImageRenderer(
+        size = CGSizeMake(width, height),
+        format = UIGraphicsImageRendererFormat.defaultFormat().apply { opaque = false },
+    )
+
+internal fun volumeTrackImage(color: Color): UIImage =
+    transparentImageRenderer(5.0, 4.0).imageWithActions {
+        color.toUIColor().setFill()
+        UIBezierPath.bezierPathWithRoundedRect(CGRectMake(0.0, 0.0, 5.0, 4.0), cornerRadius = 2.0).fill()
+    }.resizableImageWithCapInsets(UIEdgeInsetsMake(0.0, 2.0, 0.0, 2.0))
+
+internal fun volumeThumbImage(color: Color): UIImage =
+    transparentImageRenderer(16.0, 16.0).imageWithActions {
+        color.toUIColor().setFill()
+        UIBezierPath.bezierPathWithOvalInRect(CGRectMake(0.0, 0.0, 16.0, 16.0)).fill()
+    }
