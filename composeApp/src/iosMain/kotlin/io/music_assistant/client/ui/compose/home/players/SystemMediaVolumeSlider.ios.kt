@@ -69,14 +69,7 @@ internal actual fun SystemMediaVolumeSlider(modifier: Modifier, tint: Color) {
             tint = tint,
         )
         UIKitView(
-            factory = {
-                MPVolumeView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)).apply {
-                    // Route selection remains in the existing AirPlay picker.
-                    showsRouteButton = false
-                    backgroundColor = UIColor.clearColor
-                    opaque = false
-                }
-            },
+            factory = ::createSystemMediaVolumeView,
             modifier = Modifier.weight(1f).fillMaxHeight(),
             update = { view ->
                 view.backgroundColor = UIColor.clearColor
@@ -90,15 +83,31 @@ internal actual fun SystemMediaVolumeSlider(modifier: Modifier, tint: Color) {
                     view.setVolumeThumbImage(thumb, forState = state)
                 }
             },
-            properties = UIKitInteropProperties(
-                // Native slider owns drags, not the horizontal player pager.
-                interactionMode = UIKitInteropInteractionMode.NonCooperative,
-                isNativeAccessibilityEnabled = true,
-            ),
+            properties = systemMediaVolumeInteropProperties(),
         )
         VolumeValue(volume = volume, style = MaterialTheme.typography.bodyMedium, color = tint)
     }
 }
+
+/** Keep Compose's player background intact underneath the transparent native slider. */
+@OptIn(ExperimentalComposeUiApi::class)
+internal fun systemMediaVolumeInteropProperties(): UIKitInteropProperties = UIKitInteropProperties(
+    // Native slider owns drags, not the horizontal player pager.
+    interactionMode = UIKitInteropInteractionMode.NonCooperative,
+    isNativeAccessibilityEnabled = true,
+    // Compose 1.12's default underlay clears a rectangular hole in the Metal
+    // canvas, exposing the UIKit host even when MPVolumeView itself is clear.
+    // Overlay placement skips that cut-out; it is not a native background color.
+    placedAsOverlay = true,
+)
+
+internal fun createSystemMediaVolumeView(): MPVolumeView =
+    MPVolumeView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)).apply {
+        // Route selection remains in the existing AirPlay picker.
+        showsRouteButton = false
+        backgroundColor = UIColor.clearColor
+        opaque = false
+    }
 
 /** Owns exactly one KVO registration. Callback delivery is main-thread-only. */
 internal class SystemOutputVolumeObserver(

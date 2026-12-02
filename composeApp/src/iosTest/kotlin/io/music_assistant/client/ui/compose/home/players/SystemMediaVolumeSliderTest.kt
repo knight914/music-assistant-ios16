@@ -2,7 +2,9 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import io.music_assistant.client.interop.volume.MADeliverOutputVolumeNotification
 import kotlinx.cinterop.useContents
 import platform.AVFAudio.AVAudioSession
@@ -14,6 +16,23 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SystemMediaVolumeSliderTest {
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun transparentSliderUsesOverlayWithoutChangingNativeInteraction() {
+        // A clear MPVolumeView alone cannot fix an underlay's rectangular
+        // Metal cut-out. Check the actual properties passed to UIKitView too.
+        val properties = systemMediaVolumeInteropProperties()
+        assertTrue(properties.placedAsOverlay, "Do not clear a hole in the Compose player background")
+        assertEquals(UIKitInteropInteractionMode.NonCooperative, properties.interactionMode)
+        assertTrue(properties.isNativeAccessibilityEnabled)
+
+        val view = createSystemMediaVolumeView()
+        assertEquals(platform.UIKit.UIColor.clearColor, view.backgroundColor)
+        assertEquals(false, view.opaque)
+        assertEquals(false, view.showsRouteButton)
+        assertTrue(view.showsVolumeSlider, "Keep the native system-volume slider")
+    }
+
     @Test
     fun appearanceAssetsMatchRemoteRowDimensions() {
         volumeTrackImage(Color.Red).size.useContents {
