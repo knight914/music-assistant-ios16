@@ -4,6 +4,10 @@
 
 The (official) Music Assistant Mobile app is a cross-platform client application designed for Android and iOS. Developed using Kotlin Multiplatform (KMP) and Compose Multiplatform frameworks, this project aims to provide a unified codebase for seamless music management across mobile platforms.
 
+## iOS 16 Build 80–93 版本目录
+
+[按版本查看源码提交、测试结果、Actions 构建和已有 IPA 校验信息](versions/README.md)。当前手机已安装 Build 93（用户确认）；本目录仅整理已有版本，不包含 Build 94 或新编译。
+
 ## iOS 16 experimental: Simplified Chinese and synced lock-screen lyrics
 
 - This feature branch targets iOS 16; upstream platform requirements below remain unchanged.
