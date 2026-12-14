@@ -83,3 +83,13 @@ Device acceptance is still required; tests do not cover gesture feel.
   as dark Android chips on light artwork.
 - No change to playback, queue handling, or the media session; install identity and the two
   package modes are unchanged (see docs/IOS16-EXACT-SIGNING.md).
+
+## Build 103: iOS touch feedback and tab bar (2026-12-14)
+
+- Ripples are disabled app-wide (`LocalRippleConfiguration` = null) and dialogs/sheets use
+  system-sized corners (14/16 dp) instead of M3's 28 dp. Ripple was the most visible Android
+  remnant on every tap.
+- The bottom bar drops the M3 pill indicator for a transparent item background with the accent
+  colour on the selected icon/label, a 0.5 dp hairline above the bar, and `labelSmall` text —
+  the shape of an iOS tab bar.
+- Playback, queue, media session and install identity are untouched.

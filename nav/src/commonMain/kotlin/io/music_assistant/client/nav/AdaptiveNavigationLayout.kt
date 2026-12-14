@@ -62,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -337,6 +338,15 @@ private fun BarWithDrawerLayout(
                     modifier = Modifier.align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .height(navigationBarHeight + bottomInset)
+                        .drawBehind {
+                            // iOS keeps a hairline above the tab bar instead of a pill highlight.
+                            drawLine(
+                                color = Color.Gray.copy(alpha = 0.25f),
+                                start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                                end = androidx.compose.ui.geometry.Offset(size.width, 0f),
+                                strokeWidth = 0.5.dp.toPx(),
+                            )
+                        }
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 ) {
                     NavigationBar(
@@ -601,6 +611,13 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
                 BadgedBox(badge = { badge() }) { icon() }
             } ?: icon()
         },
+        colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+            indicatorColor = Color.Transparent,
+            selectedIconColor = MaterialTheme.colorScheme.primary,
+            selectedTextColor = MaterialTheme.colorScheme.primary,
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
         label = {
             val modifier = if (item.marqueeLabel) {
                 Modifier
@@ -616,6 +633,7 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
                 item.label,
                 maxLines = 1,
                 textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelSmall,
                 modifier = modifier.fillMaxWidth(),
             )
         },
