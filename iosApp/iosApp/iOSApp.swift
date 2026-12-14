@@ -297,6 +297,14 @@ struct iOSApp: App {
             volumeButtonObserver.start()
         }
 
+        // Upstream declares this required for the app to appear in Control Center and
+        // for remote-control events to work. Build 80 ("Align iOS scene activation")
+        // deleted the call while changing the scene configuration, so the media card
+        // could render from nowPlayingInfo but SpringBoard had no Now Playing app to
+        // reopen: tapping the Dynamic Island / lock-screen card did nothing.
+        // Restored verbatim; the SwiftUI scene configuration stays as build 80 left it.
+        UIApplication.shared.beginReceivingRemoteControlEvents()
+
         // Do not request Siri authorization during app initialization.
         // Sideloaded builds may lack com.apple.developer.siri, in which case
         // INPreferences asserts and aborts instead of returning a denied status.

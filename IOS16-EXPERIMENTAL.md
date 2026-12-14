@@ -40,3 +40,24 @@ bottom sheets that close on selection, and records the authorship in the app its
 Compilation, Kotlin/Native tests and the unsigned IPA are produced by
 `.github/workflows/ios16-unsigned.yml`. Device appearance, gesture feel and VoiceOver
 behavior still need an installed build; source-level tests do not establish them.
+
+## Build 97: restore the Now Playing app registration (2026-12-14)
+
+Build 80 (`Align iOS scene activation and verify unsigned IPA`) changed
+`application(_:configurationForConnecting:)` to let SwiftUI supply the phone scene and, in the
+same commit, deleted `UIApplication.shared.beginReceivingRemoteControlEvents()` from
+`iOSApp.init()` — a call upstream keeps under the comment "Required for apps to appear in
+Control Center / Must be called for remote control events to work". Read-only device evidence on
+build 95: the lock-screen media card renders MA's artwork and title, but tapping the control
+centre / Dynamic Island card leaves the user in SpringBoard, because no Now Playing app is
+registered for SpringBoard to reopen.
+
+Build 97 restores exactly that one line and nothing else: the SwiftUI `WindowGroup` / scene
+configuration from build 80 is unchanged, `NativeAudioController.activatePlayback()` still
+activates the audio session on real playback, `NowPlayingCoordinator` / `NowPlayingInfoStore`
+continue to publish one continuous Now Playing dictionary across track changes, and no media
+tap is routed through `musicassistant://` deep links. The UI work from builds 94–95 (mode/history
+sheets, lyric seeking, credits) is unchanged.
+
+Device regression still required: local playback → tap Dynamic Island, lock-screen card, cold
+launch, and the remote-player case. Compile and unit tests do not establish those outcomes.
