@@ -201,7 +201,7 @@ private fun ResolvedLyrics(
             lyrics,
             livePositionFlow,
             if (item is PodcastEpisode) LyricsSheetKind.TRANSCRIPT else LyricsSheetKind.LYRICS,
-            item.displayName,
+            item?.displayName.orEmpty(),
             (item as? Track)?.artists?.joinToString(" · ") { it.name }.orEmpty(),
         )
     }

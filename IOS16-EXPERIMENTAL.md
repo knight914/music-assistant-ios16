@@ -74,7 +74,7 @@ launch, and the remote-player case. Compile and unit tests do not establish thos
 
 Device acceptance is still required; tests do not cover gesture feel.
 
-## Build 101: lyrics header and iOS capsule badges (2026-12-14)
+## Build 102: lyrics header and iOS capsule badges (2026-12-14)
 
 - The lyrics sheet now carries the track title and artist above the lines, so a sheet opened
   from a remote player is identifiable without closing it.
