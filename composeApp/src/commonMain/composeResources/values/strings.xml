@@ -593,7 +593,7 @@
   <string name="playback_mode_unsupported">Shuffle and repeat do not apply to this content.</string>
   <string name="lyrics_back_to_current">Back to current line</string>
   <string name="lyrics_seek_to_line">Play from this line</string>
-  <string name="history_title">Listening history (%1$d)</string>
+  <string name="history_title">Recently played (%1$d)</string>
   <string name="history_play_all">Play all (newest first)</string>
   <string name="history_empty">No history to show yet.</string>
   <string name="history_loading">Reading playback history…</string>

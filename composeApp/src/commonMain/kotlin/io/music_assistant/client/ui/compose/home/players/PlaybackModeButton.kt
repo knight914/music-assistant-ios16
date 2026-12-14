@@ -91,7 +91,9 @@ internal fun PlaybackModeButton(
         ModalBottomSheet(
             onDismissRequest = { open = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+            scrimColor = Color.Black.copy(alpha = 0.25f),
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         ) {
             PlaybackModeSheetContent(

@@ -93,3 +93,13 @@ Device acceptance is still required; tests do not cover gesture feel.
   colour on the selected icon/label, a 0.5 dp hairline above the bar, and `labelSmall` text —
   the shape of an iOS tab bar.
 - Playback, queue, media session and install identity are untouched.
+
+## Build 104: sheet colours and queue capsule (2026-12-14)
+
+- Playback mode and listening history sheets use the system sheet surface, 16 dp top corners
+  and a lighter scrim instead of a stark white M3 surface with a heavy dim.
+- The queue toggle is a quiet 44 dp capsule in the sheet background colour with an 18 dp chevron,
+  not a filled primary Button; expansion uses a 200 ms tween with clipped layout instead of the
+  default spring resize, which janked while the queue list measured.
+- History title shortened to "Recently played (N)" so it no longer ellipsises next to the
+  refresh and Done actions; "Play all" is a tonal button.

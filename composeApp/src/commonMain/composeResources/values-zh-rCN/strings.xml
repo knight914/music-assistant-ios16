@@ -593,7 +593,7 @@
   <string name="playback_mode_unsupported">当前内容不支持随机或循环播放。</string>
   <string name="lyrics_back_to_current">回到当前行</string>
   <string name="lyrics_seek_to_line">从这一句播放</string>
-  <string name="history_title">历史播放歌曲（%1$d）</string>
+  <string name="history_title">最近播放（%1$d）</string>
   <string name="history_play_all">播放全部（最新优先）</string>
   <string name="history_empty">暂无可显示的历史歌曲。</string>
   <string name="history_loading">正在读取播放历史…</string>
