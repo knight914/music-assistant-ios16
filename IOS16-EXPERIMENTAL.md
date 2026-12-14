@@ -41,23 +41,29 @@ Compilation, Kotlin/Native tests and the unsigned IPA are produced by
 `.github/workflows/ios16-unsigned.yml`. Device appearance, gesture feel and VoiceOver
 behavior still need an installed build; source-level tests do not establish them.
 
-## Build 97: restore the Now Playing app registration (2026-12-14)
+## Build 97: media-card return is an install-signing property (2026-12-14)
 
-Build 80 (`Align iOS scene activation and verify unsigned IPA`) changed
-`application(_:configurationForConnecting:)` to let SwiftUI supply the phone scene and, in the
-same commit, deleted `UIApplication.shared.beginReceivingRemoteControlEvents()` from
-`iOSApp.init()` — a call upstream keeps under the comment "Required for apps to appear in
-Control Center / Must be called for remote control events to work". Read-only device evidence on
-build 95: the lock-screen media card renders MA's artwork and title, but tapping the control
-centre / Dynamic Island card leaves the user in SpringBoard, because no Now Playing app is
-registered for SpringBoard to reopen.
+Symptom: with the media card showing Music Assistant's artwork and title, tapping the Dynamic
+Island, Lock Screen, or Control Center card left the user in SpringBoard. Same-machine A/B on
+identical sources showed the difference is the installed binary's `application-identifier`:
+`TROLLTROLL.*` (TrollStore's fallback for unsigned IPAs) cannot be resolved to the app, while
+`TROLLTROLL.io.music-assistant.mobile-client` (Exact) returns to it.
 
-Build 97 restores exactly that one line and nothing else: the SwiftUI `WindowGroup` / scene
-configuration from build 80 is unchanged, `NativeAudioController.activatePlayback()` still
-activates the audio session on real playback, `NowPlayingCoordinator` / `NowPlayingInfoStore`
-continue to publish one continuous Now Playing dictionary across track changes, and no media
-tap is routed through `musicassistant://` deep links. The UI work from builds 94–95 (mode/history
-sheets, lyric seeking, credits) is unchanged.
+Not the cause, and reverted/cancelled: build 96 (`beginReceivingRemoteControlEvents()`) and
+build 98 (`MPNowPlayingInfoCenter.playbackState`). The media session is unchanged —
+`NowPlayingCoordinator`, `NowPlayingInfoStore`, and `NativeAudioController.activatePlayback()`
+behave exactly as in build 93, the SwiftUI scene configuration from build 80 stays, and media
+taps are not routed through `musicassistant://` deep links.
 
-Device regression still required: local playback → tap Dynamic Island, lock-screen card, cold
-launch, and the remote-player case. Compile and unit tests do not establish those outcomes.
+Two artifacts exist by design: the plain CI IPA (TrollStore fallback identity) for ordinary
+feature testing where the media card does not matter, and the Exact IPA for Dynamic Island /
+Lock Screen / Control Center return. They install the same way; only the media-card behaviour
+differs, and switching identities can require a fresh login because the keychain access group
+changes.
+
+Reproducible procedure, entitlements, installation and the device checklist:
+[docs/IOS16-EXACT-SIGNING.md](docs/IOS16-EXACT-SIGNING.md). Unsigned IPAs must be re-signed with
+`scripts/ios16-exact-sign.sh` before installation; installing the raw CI artifact silently
+reverts to the wildcard identity.
+
+The UI work from builds 94–95 (mode/history sheets, lyric seeking, credits) is unchanged.
