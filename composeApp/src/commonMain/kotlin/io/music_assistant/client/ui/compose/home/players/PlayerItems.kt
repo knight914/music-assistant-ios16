@@ -243,10 +243,9 @@ fun CompactPlayerItem(
                                 .fadingEdges(marqueeFade)
                                 .basicMarquee()
                                 .padding(start = marqueeFade)
-                                .clickable(
-                                    enabled = currentLyric != null && onLyricsClick != null,
-                                    onClick = { onLyricsClick?.invoke() },
-                                ),
+                                .conditional(currentLyric != null && onLyricsClick != null) {
+                                    clickable { onLyricsClick?.invoke() }
+                                },
                             text = it,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

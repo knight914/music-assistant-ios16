@@ -12,9 +12,9 @@ Build 56 removes the launch-time Siri authorization request without removing int
 
 The IPA is not Apple-signed. TrollStore's installation and signing treatment, nested framework entitlements, CarPlay entitlements, and the device/OS exploit compatibility must be verified independently. Do not assume CarPlay works. The workflow does not install or deploy.
 
-## Build 94: native sheets, lyrics seeking, credits (2026-12-14)
+## Build 95: native sheets, lyrics seeking, credits (2026-12-14)
 
-Build 94 turns the three interactions that still behaved like Android widgets into native-style
+Build 95 turns the three interactions that still behaved like Android widgets into native-style
 bottom sheets that close on selection, and records the authorship in the app itself.
 
 - **Playback mode**: the shuffle/repeat `AlertDialog` with "✓ " text prefixes and hardcoded

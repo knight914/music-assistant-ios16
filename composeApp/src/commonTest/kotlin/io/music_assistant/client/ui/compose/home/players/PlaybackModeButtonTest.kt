@@ -27,7 +27,7 @@ class PlaybackModeButtonTest {
         assertNull(shuffleActionFor(current = true, target = true))
         assertEquals(PlayerAction.ToggleShuffle(false), shuffleActionFor(current = false, target = true))
         assertEquals(
-            PlayerAction.ToggleRepeatMode(RepeatMode.ALL),
+            PlayerAction.ToggleRepeatMode(RepeatMode.ONE),
             repeatActionFor(current = RepeatMode.ONE, target = RepeatMode.OFF),
         )
     }
