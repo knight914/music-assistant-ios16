@@ -94,7 +94,7 @@ Device acceptance is still required; tests do not cover gesture feel.
   the shape of an iOS tab bar.
 - Playback, queue, media session and install identity are untouched.
 
-## Build 104: sheet colours and queue capsule (2026-12-14)
+## Build 105: sheet colours and queue capsule (2026-12-14)
 
 - Playback mode and listening history sheets use the system sheet surface, 16 dp top corners
   and a lighter scrim instead of a stark white M3 surface with a heavy dim.
@@ -103,3 +103,9 @@ Device acceptance is still required; tests do not cover gesture feel.
   default spring resize, which janked while the queue list measured.
 - History title shortened to "Recently played (N)" so it no longer ellipsises next to the
   refresh and Done actions; "Play all" is a tonal button.
+
+### Build 105 CI note
+
+macOS-26 build jobs were cancelled three times after 15 minutes with no runner assigned, while
+the test job on the same label completed. The device build job alone now requests `macos-15`;
+nothing in the sources changed between 104 and 105.
