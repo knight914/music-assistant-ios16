@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.music_assistant.client.data.model.client.LrcLine
@@ -101,6 +102,8 @@ fun LyricsSheet(
     kind: LyricsSheetKind = LyricsSheetKind.LYRICS,
     // Seconds to seek to when a synced line is tapped; null leaves the lines non-interactive.
     onSeek: ((Double) -> Unit)? = null,
+    title: String? = null,
+    subtitle: String? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -117,6 +120,8 @@ fun LyricsSheet(
             onDismiss = onDismiss,
             kind = kind,
             onSeek = onSeek,
+            title = title,
+            subtitle = subtitle,
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(LYRICS_BOTTOM_SHEET_HEIGHT)
@@ -135,6 +140,8 @@ fun LyricsPanel(
     kind: LyricsSheetKind,
     modifier: Modifier = Modifier,
     onSeek: ((Double) -> Unit)? = null,
+    title: String? = null,
+    subtitle: String? = null,
     // A sheet closes downwards; beside the player the arrow would look like collapsing the player.
     closeIcon: ImageVector = Icons.Default.ExpandMore,
 ) {
@@ -214,6 +221,29 @@ fun LyricsPanel(
                             },
                         ),
                     )
+                }
+            }
+            if (!title.isNullOrBlank()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    subtitle?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
             when (lyrics) {

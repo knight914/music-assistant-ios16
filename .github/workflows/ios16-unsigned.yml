@@ -19,6 +19,7 @@ on:
       - feat/ios-native-ui-build94-20261214
       - fix/ios-remote-control-build97-20261214
       - feat/ios-polish-build99-20261214
+      - feat/ios-visual-build100-20261214
 permissions:
   contents: read
 concurrency:

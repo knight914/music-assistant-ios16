@@ -73,3 +73,13 @@ launch, and the remote-player case. Compile and unit tests do not establish thos
   [docs/IOS16-EXACT-SIGNING.md](docs/IOS16-EXACT-SIGNING.md).
 
 Device acceptance is still required; tests do not cover gesture feel.
+
+## Build 100: lyrics header and iOS capsule badges (2026-12-14)
+
+- The lyrics sheet now carries the track title and artist above the lines, so a sheet opened
+  from a remote player is identifiable without closing it.
+- Player status badges (sleep timer / autoplay / crossfade) use a translucent surface capsule
+  with the theme's on-surface variant text instead of a black scrim with tinted text, which read
+  as dark Android chips on light artwork.
+- No change to playback, queue handling, or the media session; install identity and the two
+  package modes are unchanged (see docs/IOS16-EXACT-SIGNING.md).

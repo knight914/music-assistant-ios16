@@ -67,13 +67,15 @@ fun PlayerDialogHost(
         )
 
         is PlayerDialogRequest.Lyrics -> if (pageSplitOrNull(lyricsOpen = true) == null) {
-            ResolvedLyrics(player, homeScreenViewModel, request, onDismiss) { lyrics, livePositionFlow, kind ->
+            ResolvedLyrics(player, homeScreenViewModel, request, onDismiss) { lyrics, livePositionFlow, kind, title, subtitle ->
                 LyricsSheet(
                     lyrics = lyrics,
                     livePositionFlow = livePositionFlow,
                     onDismiss = onDismiss,
                     kind = kind,
                     onSeek = lyricsSeekHandler(kind, player, homeScreenViewModel),
+                    title = title,
+                    subtitle = subtitle,
                 )
             }
         }
@@ -156,7 +158,7 @@ fun LyricsPage(
     modifier: Modifier = Modifier,
 ) {
     val player = players.byId(request.playerId) ?: return
-    ResolvedLyrics(player, homeScreenViewModel, request, onDismiss) { lyrics, livePositionFlow, kind ->
+    ResolvedLyrics(player, homeScreenViewModel, request, onDismiss) { lyrics, livePositionFlow, kind, title, subtitle ->
         LyricsPanel(
             lyrics = lyrics,
             livePositionFlow = livePositionFlow,
@@ -164,6 +166,8 @@ fun LyricsPage(
             kind = kind,
             modifier = modifier,
             onSeek = lyricsSeekHandler(kind, player, homeScreenViewModel),
+            title = title,
+            subtitle = subtitle,
             closeIcon = Icons.Default.Close,
         )
     }
@@ -175,7 +179,7 @@ private fun ResolvedLyrics(
     homeScreenViewModel: HomeScreenViewModel,
     request: PlayerDialogRequest,
     onDismiss: () -> Unit,
-    content: @Composable (Lyrics, Flow<Double>?, LyricsSheetKind) -> Unit,
+    content: @Composable (Lyrics, Flow<Double>?, LyricsSheetKind, String, String?) -> Unit,
 ) {
     val item = player.queueInfo?.currentItem?.track
     val lyrics = when (item) {
@@ -197,6 +201,8 @@ private fun ResolvedLyrics(
             lyrics,
             livePositionFlow,
             if (item is PodcastEpisode) LyricsSheetKind.TRANSCRIPT else LyricsSheetKind.LYRICS,
+            item.name,
+            (item as? Track)?.artists?.joinToString(" · ") { it.name }.orEmpty(),
         )
     }
 }

@@ -50,12 +50,11 @@ internal val BADGE_ICON_SIZE = 16.dp
 private val BADGE_PILL_SHAPE = CircleShape
 
 /**
- * Alpha of the *inactive* pill. The badges sit on the artwork-tinted player gradient, so
- * the pill cannot use a fixed palette color; `scrim` is the M3 token for a darkening
- * overlay and is black in both themes, keeping the pill "darker than whatever is behind
- * it". The active pill inverts to the content tint instead, so it needs no alpha.
+ * Alpha of the *inactive* pill. A near-opaque surface token reads as the system's
+ * translucent capsule on both themes, instead of the black scrim that made the badges look
+ * like dark Android chips on light artwork.
  */
-private const val BADGE_PILL_ALPHA = 0.2f
+private const val BADGE_PILL_ALPHA = 0.72f
 
 /**
  * Centered row of player status badges: sleep timer, autoplay, then crossfade.
@@ -203,9 +202,13 @@ internal fun BadgePill(
     val container = if (on) {
         tint
     } else {
-        MaterialTheme.colorScheme.scrim.copy(alpha = BADGE_PILL_ALPHA)
+        MaterialTheme.colorScheme.surface.copy(alpha = BADGE_PILL_ALPHA)
     }
-    val contentColor = if (on) tint.contentColorByLuminance() else tint
+    val contentColor = if (on) {
+        tint.contentColorByLuminance()
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
     Row(
         modifier = modifier
