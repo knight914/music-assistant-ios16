@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -33,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,8 +50,8 @@ import coil3.compose.AsyncImage
 import io.music_assistant.client.data.PlaybackHistoryStatus
 import io.music_assistant.client.data.PlaybackHistoryTrack
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.common_done
 import musicassistantclient.composeapp.generated.resources.history_add_to_queue
-import musicassistantclient.composeapp.generated.resources.history_close
 import musicassistantclient.composeapp.generated.resources.history_empty
 import musicassistantclient.composeapp.generated.resources.history_loading
 import musicassistantclient.composeapp.generated.resources.history_more
@@ -135,12 +135,9 @@ internal fun PlaybackHistoryContent(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(Res.string.history_close),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            // iOS sheets dismiss with a plain "Done", not a Material close glyph.
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("history-done")) {
+                Text(stringResource(Res.string.common_done))
             }
         }
 

@@ -61,3 +61,15 @@ sheets, lyric seeking, credits) is unchanged.
 
 Device regression still required: local playback → tap Dynamic Island, lock-screen card, cold
 launch, and the remote-player case. Compile and unit tests do not establish those outcomes.
+
+## Build 99: interaction polish on top of 97 (2026-12-14)
+
+- The collapsed mini player no longer opens the lyrics sheet when the live lyric line itself is
+  tapped; a tap anywhere on the bar expands the player, as expected on iOS. Lyrics keep their
+  explicit entry points in the full player (lyrics button, artwork tap).
+- The playback-history sheet dismisses with a plain Done button instead of a Material close glyph.
+- Everything else stays at build 97: playback mode sheet, history rows with play/queue actions,
+  synced-lyric seeking, credits section, and the exact install identity documented in
+  [docs/IOS16-EXACT-SIGNING.md](docs/IOS16-EXACT-SIGNING.md).
+
+Device acceptance is still required; tests do not cover gesture feel.
