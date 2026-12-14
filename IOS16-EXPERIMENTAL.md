@@ -11,3 +11,32 @@ The iOS 16 crash report identified `INPreferences.assertThisProcessHasSiriEntitl
 Build 56 removes the launch-time Siri authorization request without removing intent handlers, usage descriptions, media intents or CarPlay integration. Properly entitled installations may enable Siri through system Settings; unentitled sideloads are not granted Siri capability by this change. No replacement Siri authorization-status query is made at launch. This build still needs independent installation and runtime acceptance testing.
 
 The IPA is not Apple-signed. TrollStore's installation and signing treatment, nested framework entitlements, CarPlay entitlements, and the device/OS exploit compatibility must be verified independently. Do not assume CarPlay works. The workflow does not install or deploy.
+
+## Build 94: native sheets, lyrics seeking, credits (2026-12-14)
+
+Build 94 turns the three interactions that still behaved like Android widgets into native-style
+bottom sheets that close on selection, and records the authorship in the app itself.
+
+- **Playback mode**: the shuffle/repeat `AlertDialog` with "✓ " text prefixes and hardcoded
+  Chinese strings is replaced by a sheet listing both server axes at once — order (in order /
+  shuffle) and repeat (off / repeat all / repeat one). Each row applies the exact target mode
+  and closes the sheet; tapping the mode that is already active sends no request. The two axes
+  remain independent.
+- **Playback history**: the centered dialog became a bottom sheet with a close affordance, a
+  refresh action in the header, tap-to-play rows, and a per-row overflow menu that plays the
+  track now or appends it to the queue without closing the sheet. Status lines are localized
+  through resources instead of strings built in the view model.
+- **Lyrics**: tapping a synced line seeks the player to that line (global LRC offset accounted
+  for), dragging the list suspends auto-follow and shows a "back to current line" button, and
+  the compact player's live lyric line opens the lyrics sheet.
+- **iOS instead of Android**: history and mode use `ModalBottomSheet`; the settings back button
+  uses a chevron; the car settings section is titled CarPlay on iOS; the Android 12 hint and
+  the Android-only car label no longer appear on iOS.
+- **Credits**: Settings now contains a "Credits and source" card naming the upstream
+  `music-assistant/mobile-app` project and its contributors, the Music Assistant server, the
+  Kotlin/Compose toolkits, the Apache-2.0 license, and `knight914` as the second author of this
+  iOS 16 port. The build stays unofficial.
+
+Compilation, Kotlin/Native tests and the unsigned IPA are produced by
+`.github/workflows/ios16-unsigned.yml`. Device appearance, gesture feel and VoiceOver
+behavior still need an installed build; source-level tests do not establish them.

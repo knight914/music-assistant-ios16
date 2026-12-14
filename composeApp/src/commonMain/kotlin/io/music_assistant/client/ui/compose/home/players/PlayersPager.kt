@@ -461,6 +461,7 @@ fun PlayersPager(
                                 playerAction = playerAction1,
                                 chapterProgressEnabled = chapterProgressEnabled,
                                 livePositionFlow = livePositionFlow,
+                                onLyricsClick = onLyricsClick,
                             )
                         } else {
                             ExpandedPlayerPage(
@@ -1148,6 +1149,7 @@ private fun CollapsedPlayerPage(
     // Server preference gate for chapter-based Next enablement and the chapter subtitle.
     chapterProgressEnabled: Boolean = true,
     livePositionFlow: Flow<Double>? = null,
+    onLyricsClick: (() -> Unit)? = null,
 ) {
     val verticalBarArea = LocalDeviceChrome.current.verticalBarArea
     CompactPlayerItem(
@@ -1161,6 +1163,7 @@ private fun CollapsedPlayerPage(
         chapterProgressEnabled = chapterProgressEnabled,
         livePositionFlow = livePositionFlow,
         transportOnBar = verticalBarArea != null,
+        onLyricsClick = onLyricsClick,
     )
 }
 

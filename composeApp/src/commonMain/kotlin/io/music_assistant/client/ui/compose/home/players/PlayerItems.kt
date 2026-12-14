@@ -136,6 +136,8 @@ fun CompactPlayerItem(
     livePositionFlow: Flow<Double>? = null,
     // True where the vertical bar carries Play and Next, as beside the collapsed player.
     transportOnBar: Boolean = false,
+    // Opens the lyrics sheet when the compact subtitle is showing a live lyric line.
+    onLyricsClick: (() -> Unit)? = null,
 ) {
     val currentMedia = item.player.currentMedia
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -240,7 +242,11 @@ fun CompactPlayerItem(
                                 .fillMaxWidth()
                                 .fadingEdges(marqueeFade)
                                 .basicMarquee()
-                                .padding(start = marqueeFade),
+                                .padding(start = marqueeFade)
+                                .clickable(
+                                    enabled = currentLyric != null && onLyricsClick != null,
+                                    onClick = { onLyricsClick?.invoke() },
+                                ),
                             text = it,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -51,6 +51,7 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_pause
 import musicassistantclient.composeapp.generated.resources.action_play
 import musicassistantclient.composeapp.generated.resources.action_stop
+import musicassistantclient.composeapp.generated.resources.cd_history
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -187,7 +188,7 @@ fun PlayerControls(
         if (showAdditionalButtons) {
             if (fullPlayerMode) {
                 ActionButton(icon = androidx.compose.material.icons.Icons.AutoMirrored.Filled.QueueMusic,
-                    size = smallButtonSize, tint = tint, contentDescription = "历史播放歌曲", onClick = onOpenHistory)
+                    size = smallButtonSize, tint = tint, contentDescription = stringResource(Res.string.cd_history), onClick = onOpenHistory)
             } else queue?.let {
                 if (isLongForm) {
                     ActionButton(

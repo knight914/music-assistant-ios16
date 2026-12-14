@@ -37,6 +37,7 @@ import io.music_assistant.client.settings.DefaultClickOption
 import io.music_assistant.client.settings.carBrowsableKinds
 import io.music_assistant.client.settings.carPlayableKinds
 import io.music_assistant.client.settings.carTapAction
+import io.music_assistant.client.settings.CarPlatform
 import io.music_assistant.client.settings.currentCarPlatform
 import io.music_assistant.client.settings.defaultCarBulkActions
 import io.music_assistant.client.settings.isCarSupported
@@ -52,7 +53,8 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.common_cancel
 import musicassistantclient.composeapp.generated.resources.common_done
 import musicassistantclient.composeapp.generated.resources.default_click_dialog_save
-import musicassistantclient.composeapp.generated.resources.settings_car
+import musicassistantclient.composeapp.generated.resources.settings_car_android_auto
+import musicassistantclient.composeapp.generated.resources.settings_car_carplay
 import musicassistantclient.composeapp.generated.resources.settings_car_bulk_for
 import musicassistantclient.composeapp.generated.resources.settings_car_dsp
 import musicassistantclient.composeapp.generated.resources.settings_car_enqueue_action
@@ -71,6 +73,7 @@ private val KIND_LABEL_WIDTH = 110.dp
 @Composable
 fun CarSection() {
     val viewModel = koinViewModel<CarActionsViewModel>()
+    val carPlatform = remember { currentCarPlatform() }
     var showSheet by remember { mutableStateOf(false) }
     var showEnqueue by remember { mutableStateOf(false) }
     var bulkKind by remember { mutableStateOf<ItemKind?>(null) }
@@ -78,7 +81,15 @@ fun CarSection() {
     var showDsp by remember { mutableStateOf(false) }
 
     SectionCard {
-        SectionTitle(stringResource(Res.string.settings_car))
+        SectionTitle(
+            stringResource(
+                if (carPlatform == CarPlatform.CARPLAY) {
+                    Res.string.settings_car_carplay
+                } else {
+                    Res.string.settings_car_android_auto
+                },
+            ),
+        )
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
             onClick = { showTabs = true },

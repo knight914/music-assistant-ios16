@@ -133,6 +133,9 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import musicassistantclient.composeapp.generated.resources.cast_failed
 import musicassistantclient.composeapp.generated.resources.cast_failed_detail
+import musicassistantclient.composeapp.generated.resources.history_added_to_queue
+import musicassistantclient.composeapp.generated.resources.history_no_shuffle_support
+import musicassistantclient.composeapp.generated.resources.history_pick_player
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_pause
 import musicassistantclient.composeapp.generated.resources.action_play
@@ -308,17 +311,22 @@ fun MainNavigationRoot(
     if (showHistory) {
         val historyPlayerId by homeScreenViewModel.historySelectedPlayerId.collectAsStateWithLifecycle()
         val historyPlayMediaSupport by homeScreenViewModel.historyPlayMediaSupport.collectAsStateWithLifecycle()
+        val addedToQueueMessage = stringResource(Res.string.history_added_to_queue)
         io.music_assistant.client.ui.compose.home.players.PlaybackHistoryDialog(
             tracks = historyTracks, status = historyStatus,
             playAllUnavailableReason = when {
-                historyPlayerId == null -> "请先选择播放设备"
-                !historyPlayMediaSupport.shuffle -> "此服务器版本不支持按顺序播放全部"
+                historyPlayerId == null -> stringResource(Res.string.history_pick_player)
+                !historyPlayMediaSupport.shuffle -> stringResource(Res.string.history_no_shuffle_support)
                 else -> null
             },
             onPlayAll = { if (homeScreenViewModel.playAllHistory()) showHistory = false },
             onDismiss = { showHistory = false },
             onRefresh = { homeScreenViewModel.loadPlaybackHistory() },
             onPlay = { homeScreenViewModel.playHistoryTrack(it); showHistory = false },
+            onEnqueue = {
+                homeScreenViewModel.enqueueHistoryTrack(it)
+                toastState.showToast(addedToQueueMessage, ToastDuration.SHORT)
+            },
         )
     }
     var showPlayerSelection by remember { mutableStateOf(false) }

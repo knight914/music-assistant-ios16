@@ -11,6 +11,7 @@ import io.music_assistant.client.data.model.client.RepeatMode
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PlaybackModeButtonTest {
@@ -19,23 +20,75 @@ class PlaybackModeButtonTest {
         assertEquals(RepeatMode.OFF, repeatPredecessor(RepeatMode.ALL))
         assertEquals(RepeatMode.ALL, repeatPredecessor(RepeatMode.ONE))
     }
-    @Test fun independentShuffleRepeatAndHistory() = runComposeUiTest {
+
+    @Test fun matchingServerStateSendsNoRequest() {
+        assertNull(repeatActionFor(RepeatMode.ALL, RepeatMode.ALL))
+        assertNull(repeatActionFor(null, RepeatMode.OFF))
+        assertNull(shuffleActionFor(current = true, target = true))
+        assertEquals(PlayerAction.ToggleShuffle(false), shuffleActionFor(current = false, target = true))
+        assertEquals(
+            PlayerAction.ToggleRepeatMode(RepeatMode.ALL),
+            repeatActionFor(current = RepeatMode.ONE, target = RepeatMode.OFF),
+        )
+    }
+
+    @Test fun fullPlayerKeepsBothIndependentModeAxesAndHistory() = runComposeUiTest {
         val actions = mutableListOf<PlayerAction>()
         var historyOpened = false
         setContent {
             MaterialTheme {
-                PlayerControls(Modifier.width(310.dp), PlayerDataFixtures.playerData(),
-                    { _, a -> actions.add(a) }, mainButtonSize = 52.dp,
-                    fullPlayerMode = true, onOpenHistory = { historyOpened = true })
+                PlayerControls(
+                    Modifier.width(310.dp),
+                    PlayerDataFixtures.playerData(),
+                    { _, a -> actions.add(a) },
+                    mainButtonSize = 52.dp,
+                    fullPlayerMode = true,
+                    onOpenHistory = { historyOpened = true },
+                )
             }
         }
-        onNodeWithContentDescription("历史播放歌曲").performClick()
+        onNodeWithContentDescription("Listening history").performClick()
         assertTrue(historyOpened)
-        onNodeWithContentDescription("播放模式").performClick()
-        onNodeWithText("随机播放", substring = true).performClick()
-        assertEquals(PlayerAction.ToggleShuffle(false), actions.last())
-        onNodeWithText("单曲循环", substring = true).performClick()
-        assertEquals(PlayerAction.ToggleRepeatMode(RepeatMode.ALL), actions.last())
-        assertEquals(2, actions.size)
+        onNodeWithTag("playback-mode-button").assertExists()
+    }
+
+    @Test fun sheetExposesEveryModeAndSendsTheExactOne() = runComposeUiTest {
+        val shufflePicks = mutableListOf<Boolean>()
+        val repeatPicks = mutableListOf<RepeatMode>()
+        setContent {
+            MaterialTheme {
+                PlaybackModeSheetContent(
+                    shuffleEnabled = false,
+                    repeatMode = RepeatMode.OFF,
+                    supported = true,
+                    onSelectShuffle = { shufflePicks.add(it) },
+                    onSelectRepeat = { repeatPicks.add(it) },
+                    onDismiss = {},
+                )
+            }
+        }
+        onNodeWithTag("playback-option-shuffle").performClick()
+        onNodeWithTag("playback-option-repeat-one").performClick()
+        assertEquals(listOf(true), shufflePicks)
+        assertEquals(listOf(RepeatMode.ONE), repeatPicks)
+    }
+
+    @Test fun unsupportedContentAnnouncesWhyAndBlocksPicks() = runComposeUiTest {
+        var picked = false
+        setContent {
+            MaterialTheme {
+                PlaybackModeSheetContent(
+                    shuffleEnabled = false,
+                    repeatMode = null,
+                    supported = false,
+                    onSelectShuffle = { picked = true },
+                    onSelectRepeat = { picked = true },
+                    onDismiss = {},
+                )
+            }
+        }
+        onNodeWithTag("playback-option-shuffle").performTouchInput { click() }
+        onNodeWithTag("playback-option-repeat-all").performTouchInput { click() }
+        assertTrue(!picked)
     }
 }

@@ -26,7 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.QrCodeScanner
@@ -108,6 +108,13 @@ import musicassistantclient.composeapp.generated.resources.settings_allow_landsc
 import musicassistantclient.composeapp.generated.resources.settings_app_documentation
 import musicassistantclient.composeapp.generated.resources.settings_app_version_info
 import musicassistantclient.composeapp.generated.resources.settings_connect
+import musicassistantclient.composeapp.generated.resources.settings_credits_frameworks
+import musicassistantclient.composeapp.generated.resources.settings_credits_license
+import musicassistantclient.composeapp.generated.resources.settings_credits_secondary_author
+import musicassistantclient.composeapp.generated.resources.settings_credits_server
+import musicassistantclient.composeapp.generated.resources.settings_credits_title
+import musicassistantclient.composeapp.generated.resources.settings_credits_unofficial
+import musicassistantclient.composeapp.generated.resources.settings_credits_upstream
 import musicassistantclient.composeapp.generated.resources.settings_connect_saved
 import musicassistantclient.composeapp.generated.resources.settings_connect_webrtc
 import musicassistantclient.composeapp.generated.resources.settings_connected
@@ -200,7 +207,7 @@ fun SettingsScreen(goHome: () -> Unit, exitApp: () -> Unit) {
                     if (isAuthenticated) {
                         IconButton(onClick = goHome) {
                             Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
+                                Icons.Filled.KeyboardArrowLeft,
                                 stringResource(Res.string.common_back),
                             )
                         }
@@ -422,6 +429,8 @@ fun SettingsScreen(goHome: () -> Unit, exitApp: () -> Unit) {
                     onDeleteCrashLog = { viewModel.deleteCrashLog() },
                 )
 
+                CreditsSection()
+
                 Spacer(modifier = Modifier.size(16.dp))
             }
         }
@@ -580,6 +589,59 @@ private fun AboutSection() {
             modifier = Modifier.clickable { uriHandler.openUri("https://music-assistant.io") },
         )
     }
+}
+
+/**
+ * Who wrote what. The upstream project, its license and the second author stay visible in the
+ * app, not only in the repository README, because this build is redistributed unofficially.
+ */
+@Composable
+private fun CreditsSection() {
+    SectionCard {
+        SectionTitle(stringResource(Res.string.settings_credits_title))
+        Text(
+            text = stringResource(Res.string.settings_credits_unofficial),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        CreditLink(
+            text = stringResource(Res.string.settings_credits_upstream),
+            url = "https://github.com/music-assistant/mobile-app",
+        )
+        CreditLink(
+            text = stringResource(Res.string.settings_credits_secondary_author),
+            url = "https://github.com/knight914/music-assistant-ios16",
+        )
+        CreditLink(
+            text = stringResource(Res.string.settings_credits_server),
+            url = "https://github.com/music-assistant/server",
+        )
+        Text(
+            text = stringResource(Res.string.settings_credits_frameworks),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        CreditLink(
+            text = stringResource(Res.string.settings_credits_license),
+            url = "https://github.com/music-assistant/mobile-app/blob/main/LICENSE",
+        )
+    }
+}
+
+@Composable
+private fun CreditLink(text: String, url: String) {
+    val uriHandler = LocalUriHandler.current
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { uriHandler.openUri(url) }
+            .padding(vertical = 6.dp),
+    )
 }
 
 @Composable

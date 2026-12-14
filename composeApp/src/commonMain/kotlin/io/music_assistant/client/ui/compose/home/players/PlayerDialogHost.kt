@@ -68,7 +68,13 @@ fun PlayerDialogHost(
 
         is PlayerDialogRequest.Lyrics -> if (pageSplitOrNull(lyricsOpen = true) == null) {
             ResolvedLyrics(player, homeScreenViewModel, request, onDismiss) { lyrics, livePositionFlow, kind ->
-                LyricsSheet(lyrics, livePositionFlow, onDismiss, kind)
+                LyricsSheet(
+                    lyrics = lyrics,
+                    livePositionFlow = livePositionFlow,
+                    onDismiss = onDismiss,
+                    kind = kind,
+                    onSeek = lyricsSeekHandler(kind, player, homeScreenViewModel),
+                )
             }
         }
 
@@ -151,7 +157,15 @@ fun LyricsPage(
 ) {
     val player = players.byId(request.playerId) ?: return
     ResolvedLyrics(player, homeScreenViewModel, request, onDismiss) { lyrics, livePositionFlow, kind ->
-        LyricsPanel(lyrics, livePositionFlow, onDismiss, kind, modifier, closeIcon = Icons.Default.Close)
+        LyricsPanel(
+            lyrics = lyrics,
+            livePositionFlow = livePositionFlow,
+            onDismiss = onDismiss,
+            kind = kind,
+            modifier = modifier,
+            onSeek = lyricsSeekHandler(kind, player, homeScreenViewModel),
+            closeIcon = Icons.Default.Close,
+        )
     }
 }
 
@@ -185,4 +199,19 @@ private fun ResolvedLyrics(
             if (item is PodcastEpisode) LyricsSheetKind.TRANSCRIPT else LyricsSheetKind.LYRICS,
         )
     }
+}
+
+/**
+ * Tapping a lyric line seeks the player that is showing it. Transcripts have timestamps that
+ * do not address the audio timeline, and a player without a queue has nothing to seek, so both
+ * stay read-only.
+ */
+private fun lyricsSeekHandler(
+    kind: LyricsSheetKind,
+    player: PlayerData,
+    homeScreenViewModel: HomeScreenViewModel,
+): ((Double) -> Unit)? = if (kind == LyricsSheetKind.LYRICS && player.queueId != null) {
+    { seconds -> homeScreenViewModel.playerAction(player, PlayerAction.SeekTo(seconds.toLong())) }
+} else {
+    null
 }

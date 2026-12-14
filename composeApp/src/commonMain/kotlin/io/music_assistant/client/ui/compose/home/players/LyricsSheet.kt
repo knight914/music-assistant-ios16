@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.home.players
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -39,12 +41,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,7 +62,9 @@ import io.music_assistant.client.ui.compose.common.rememberToastState
 import io.music_assistant.client.ui.inactive
 import io.music_assistant.client.utils.KeepScreenOn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_disable
 import musicassistantclient.composeapp.generated.resources.cd_keep_screen_on_enable
@@ -68,6 +75,7 @@ import musicassistantclient.composeapp.generated.resources.cd_transcript_close
 import musicassistantclient.composeapp.generated.resources.cd_transcript_offset_decrease
 import musicassistantclient.composeapp.generated.resources.cd_transcript_offset_increase
 import musicassistantclient.composeapp.generated.resources.edit_audio
+import musicassistantclient.composeapp.generated.resources.lyrics_back_to_current
 import musicassistantclient.composeapp.generated.resources.lyrics_screen_wake_on
 import musicassistantclient.composeapp.generated.resources.night_sight_auto
 import musicassistantclient.composeapp.generated.resources.night_sight_auto_off
@@ -91,6 +99,8 @@ fun LyricsSheet(
     livePositionFlow: Flow<Double>?,
     onDismiss: () -> Unit,
     kind: LyricsSheetKind = LyricsSheetKind.LYRICS,
+    // Seconds to seek to when a synced line is tapped; null leaves the lines non-interactive.
+    onSeek: ((Double) -> Unit)? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -106,6 +116,7 @@ fun LyricsSheet(
             livePositionFlow = livePositionFlow,
             onDismiss = onDismiss,
             kind = kind,
+            onSeek = onSeek,
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(LYRICS_BOTTOM_SHEET_HEIGHT)
@@ -123,6 +134,7 @@ fun LyricsPanel(
     onDismiss: () -> Unit,
     kind: LyricsSheetKind,
     modifier: Modifier = Modifier,
+    onSeek: ((Double) -> Unit)? = null,
     // A sheet closes downwards; beside the player the arrow would look like collapsing the player.
     closeIcon: ImageVector = Icons.Default.ExpandMore,
 ) {
@@ -220,6 +232,7 @@ fun LyricsPanel(
                     lines = lyrics.lines,
                     livePositionFlow = livePositionFlow,
                     offsetMs = offsetMs,
+                    onSeek = onSeek,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )
             }
@@ -311,6 +324,7 @@ private fun SyncedLyrics(
     lines: List<LrcLine>,
     livePositionFlow: Flow<Double>?,
     offsetMs: Int = 0,
+    onSeek: ((Double) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val synced = livePositionFlow != null
@@ -325,52 +339,102 @@ private fun SyncedLyrics(
     }
 
     val listState = rememberLazyListState()
-    if (synced) {
-        LaunchedEffect(currentIndex) {
-            if (currentIndex in lines.indices) {
-                // Center the active line: offset it up by half the viewport minus half its height.
-                val info = listState.layoutInfo
-                val viewport = info.viewportEndOffset - info.viewportStartOffset
-                val itemSize =
-                    info.visibleItemsInfo.firstOrNull { it.index == currentIndex }?.size ?: 0
-                listState.animateScrollToItem(currentIndex, -(viewport / 2 - itemSize / 2))
-            }
+    val scope = rememberCoroutineScope()
+    // Following stops the moment the listener drags the sheet: their scroll wins until they
+    // ask for the live line again, instead of the next verse yanking the list back.
+    var follow by remember(lines) { mutableStateOf(true) }
+    var programmatic by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentIndex, follow) {
+        if (!follow || currentIndex !in lines.indices) return@LaunchedEffect
+        // Center the active line: offset it up by half the viewport minus half its height.
+        val info = listState.layoutInfo
+        val viewport = info.viewportEndOffset - info.viewportStartOffset
+        val itemSize = info.visibleItemsInfo.firstOrNull { it.index == currentIndex }?.size ?: 0
+        programmatic = true
+        try {
+            listState.animateScrollToItem(currentIndex, -(viewport / 2 - itemSize / 2))
+        } finally {
+            programmatic = false
         }
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 36.dp),
-        verticalArrangement = Arrangement.spacedBy(36.dp),
-    ) {
-        itemsIndexed(lines) { index, line ->
-            val active = index == currentIndex
-            // An invisible bold copy sizes every line, so activating a line never
-            // re-wraps it and shifts the list; only the visible copy changes weight.
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = line.text,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Transparent,
-                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
-                )
-                Text(
-                    text = line.text,
-                    fontSize = 28.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                    color = if (active) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurface.inactive()
-                    },
-                    modifier = Modifier.matchParentSize(),
-                )
+    if (synced) {
+        LaunchedEffect(listState) {
+            snapshotFlow { listState.isScrollInProgress }
+                .distinctUntilChanged()
+                .collect { scrolling -> if (scrolling && !programmatic) follow = false }
+        }
+    }
+
+    Box(modifier) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 36.dp),
+            verticalArrangement = Arrangement.spacedBy(36.dp),
+        ) {
+            itemsIndexed(lines) { index, line ->
+                val active = index == currentIndex
+                // An invisible bold copy sizes every line, so activating a line never
+                // re-wraps it and shifts the list; only the visible copy changes weight.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = onSeek != null) {
+                            onSeek?.invoke(lyricSeekSeconds(line.timeMs, offsetMs))
+                        },
+                ) {
+                    Text(
+                        text = line.text,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Transparent,
+                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                    )
+                    Text(
+                        text = line.text,
+                        fontSize = 28.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                        color = if (active) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.inactive()
+                        },
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
+            }
+        }
+        if (synced && !follow) {
+            FilledTonalButton(
+                onClick = {
+                    follow = true
+                    if (currentIndex in lines.indices) {
+                        scope.launch {
+                            programmatic = true
+                            try {
+                                listState.animateScrollToItem(currentIndex)
+                            } finally {
+                                programmatic = false
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 20.dp)
+                    .testTag("lyrics-back-to-current"),
+            ) {
+                Text(stringResource(Res.string.lyrics_back_to_current))
             }
         }
     }
 }
+
+/** A tapped line starts just before its timestamp, so the line is active after the seek. */
+internal fun lyricSeekSeconds(lineTimeMs: Long, offsetMs: Int): Double =
+    (lineTimeMs - offsetMs).coerceAtLeast(0L) / 1000.0
 
 private const val LYRICS_BOTTOM_SHEET_HEIGHT = 0.8f
 private const val LYRICS_OFFSET_STEP_MS = 200

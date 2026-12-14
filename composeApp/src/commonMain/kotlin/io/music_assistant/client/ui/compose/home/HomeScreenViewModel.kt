@@ -607,17 +607,37 @@ class HomeScreenViewModel(
     }
 
     val historyTracks = MutableStateFlow<List<io.music_assistant.client.data.PlaybackHistoryTrack>>(emptyList())
-    val historyStatus = MutableStateFlow("来源：MA 服务器当前登录用户的所有设备。")
+    val historyStatus = MutableStateFlow(io.music_assistant.client.data.PlaybackHistoryStatus.IDLE)
     private var historyJob: Job? = null
+    /** Queues one played track without leaving the history sheet; ADD appends, NEXT plays soon. */
+    fun enqueueHistoryTrack(
+        track: io.music_assistant.client.data.PlaybackHistoryTrack,
+        asNext: Boolean = false,
+    ) {
+        dataSource.selectedPlayer?.queueOrPlayerId?.let { target ->
+            playDispatcher.play(
+                PlayRequest(
+                    target,
+                    listOf(track.uri),
+                    if (asNext) {
+                        io.music_assistant.client.data.model.client.QueueOption.NEXT
+                    } else {
+                        io.music_assistant.client.data.model.client.QueueOption.ADD
+                    },
+                ),
+            )
+        }
+    }
+
     fun loadPlaybackHistory() {
         historyJob?.cancel()
         historyTracks.value = emptyList() // Never show a previous server's history on failure.
         historyJob = viewModelScope.launch {
-            historyStatus.value = "正在读取 MA 服务器播放历史…"
+            historyStatus.value = io.music_assistant.client.data.PlaybackHistoryStatus.LOADING
             val result = apiClient.sendRequest(io.music_assistant.client.data.PlaybackHistory.request())
             val rows = result.getOrNull()?.resultAs<List<io.music_assistant.client.data.model.server.ServerMediaItem>>()
             if (rows == null) {
-                historyStatus.value = "无法读取服务器历史：连接、权限或此服务器版本不支持。未将浏览、排队或暂停曲目当作已播放；请稍后重试。"
+                historyStatus.value = io.music_assistant.client.data.PlaybackHistoryStatus.UNAVAILABLE
             } else {
                 historyTracks.value = io.music_assistant.client.data.PlaybackHistory.references(rows) { row ->
                     io.music_assistant.client.data.factory.MediaItemFactory(apiClient).create(row)?.let { media ->
@@ -625,7 +645,7 @@ class HomeScreenViewModel(
                             ?: media.images.values.firstOrNull()?.url
                     }
                 }
-                historyStatus.value = "当前账户的所有设备，最新在前。仅显示服务器返回的可播放歌曲（可能未播完）；此接口不支持分页，已清理的历史无法恢复。"
+                historyStatus.value = io.music_assistant.client.data.PlaybackHistoryStatus.READY
             }
         }
     }

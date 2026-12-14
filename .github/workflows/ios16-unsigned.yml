@@ -16,6 +16,7 @@ on:
       - fix/ios16-nowplaying-activation-20261201
       - fix/ios16-media-calibration-v79-20261201
       - fix/ios16-media-launch-v80-20261201
+      - feat/ios-native-ui-build94-20261214
 permissions:
   contents: read
 concurrency:

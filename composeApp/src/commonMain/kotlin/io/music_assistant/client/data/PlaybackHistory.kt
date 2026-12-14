@@ -8,6 +8,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
+/** What the history sheet should say; the UI owns the wording, not the data layer. */
+enum class PlaybackHistoryStatus { IDLE, LOADING, UNAVAILABLE, READY }
+
 /** Read-only MA playlog, current authenticated user across queues; no local observation or writes. */
 object PlaybackHistory {
     fun request(limit: Int = 0) = Request("music/recently_played_items", buildJsonObject {
