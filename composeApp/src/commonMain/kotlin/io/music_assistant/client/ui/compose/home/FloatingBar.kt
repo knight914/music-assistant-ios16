@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.home
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,8 +57,13 @@ fun FloatingBar(
                     it.wrapContentHeight().clickable(interactionSource = null, indication = null) { onExpand(true) }
                 }
             },
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        // One neutral surface for the mini player, independent of the page tint behind it.
+        color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(clip),
+        border = BorderStroke(
+            0.5.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+        ),
     ) {
         Column {
             val contentPadding = if (expanded) {

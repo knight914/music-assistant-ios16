@@ -119,3 +119,10 @@ nothing in the sources changed between 104 and 105.
   up the same wash and reads as dynamically coloured.
 - Requires the existing dynamic-colours setting; when it is off the same code falls back to the
   accent container colour.
+
+## Build 107: one mini-player surface, tighter dots (2026-12-15)
+
+- The floating mini player paints the plain surface with a 0.5 dp outline instead of a tonal
+  container, so its colour is identical on every page and no longer shifts with the backdrop.
+- Pager dots use one hue (on-surface, current at full strength) at 5/3 dp and an 8 dp band with
+  no extra top padding, removing the empty strip above the player header.

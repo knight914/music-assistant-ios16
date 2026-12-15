@@ -312,7 +312,7 @@ fun PlayersPager(
                 ).takeIf { expanded }
                 HorizontalPagerIndicator(
                     modifier = Modifier
-                        .padding(top = 4.dp)
+                        .padding(top = 0.dp)
                         .padding(
                             start = split?.end ?: 0.dp,
                             end = if (expanded) deviceChrome.verticalBarArea?.trailingInset ?: 0.dp else 0.dp,

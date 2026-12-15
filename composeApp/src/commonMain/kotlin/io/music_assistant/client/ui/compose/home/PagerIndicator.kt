@@ -33,7 +33,7 @@ fun HorizontalPagerIndicator(
     val pageCount = pagerState.pageCount
 
     Row(
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 12.dp),
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -42,15 +42,15 @@ fun HorizontalPagerIndicator(
                 Box(
                     modifier = Modifier
                         .padding(horizontal = 3.dp)
-                        .size(if (index == pagerState.currentPage) 4.dp else 2.dp)
+                        .size(if (index == pagerState.currentPage) 5.dp else 3.dp)
                         .clip(CircleShape)
                         .background(
+                            // One hue for every page: the current dot is the same colour at full
+                            // strength, neighbours are the same colour dimmed — no per-page tint.
                             if (index == pagerState.currentPage) {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                MaterialTheme.colorScheme.onSurface
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                    alpha = 0.3f,
-                                )
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
                             },
                         ),
                 )
