@@ -294,13 +294,9 @@ fun PlayersPager(
         // its pages scroll, so a swipe between players does not change it. Measured only where the
         // window has a page split.
         var pagerStart by remember { mutableStateOf(0.dp) }
-        val modifier = if (!expanded) {
-            Modifier
-        } else {
-            Modifier.windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
-            )
-        }.conditional(deviceChrome.pageSplit != null) {
+        // The top safe-area inset is applied inside each page's own background below, so the
+        // artwork wash paints the status-bar strip too instead of leaving a white band above it.
+        val modifier = Modifier.conditional(deviceChrome.pageSplit != null) {
             onGloballyPositioned { pagerStart = with(density) { it.positionInWindow().x.toDp() } }
         }
         Column(modifier = modifier) {
@@ -435,6 +431,15 @@ fun PlayersPager(
                                     0.55f to if (expanded) colors.dominant.copy(alpha = 0.18f) else Color.Transparent,
                                     1f to Color.Transparent,
                                 ),
+                            )
+                            .then(
+                                if (expanded) {
+                                    Modifier.windowInsetsPadding(
+                                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
+                                    )
+                                } else {
+                                    Modifier
+                                },
                             ),
                     ) {
                         // Memoized per queue id so the same Flow instance survives
