@@ -296,47 +296,10 @@ fun PlayersPager(
         var pagerStart by remember { mutableStateOf(0.dp) }
         // The top safe-area inset is applied inside each page's own background below, so the
         // artwork wash paints the status-bar strip too instead of leaving a white band above it.
-        val collapsedColors = if (!expanded) {
-            playerColors[playerDataList.getOrNull(playerPagerState.currentPage) ?: playerDataList.firstOrNull()]
-                ?.value
-        } else {
-            null
-        }
-        // A uniform wash, not the page gradient: the bar sits near the bottom of the screen,
-        // where a fade-to-transparent would reach the bar effectively colourless. One flat
-        // tint keeps the dot strip and the bar identically coloured on every page.
-        val collapsedWash = collapsedColors?.let { c ->
-            Brush.verticalGradient(
-                0f to c.dominant.copy(alpha = 0.55f),
-                1f to c.dominant.copy(alpha = 0.55f),
-            )
-        }
-        val collapsedSurface = MaterialTheme.colorScheme.surface
-        val modifier = Modifier
-            .conditional(collapsedWash != null) {
-                background(collapsedSurface).background(collapsedWash!!)
-            }
-            .conditional(deviceChrome.pageSplit != null) {
+        val modifier = Modifier.conditional(deviceChrome.pageSplit != null) {
             onGloballyPositioned { pagerStart = with(density) { it.positionInWindow().x.toDp() } }
         }
         Column(modifier = modifier) {
-            if (!expanded && playerDataList.size > 1) {
-                // Over the player's own page, not over the queue beside it.
-                val split = pageSplitOrNull(
-                    lyricsOpen = dialogRequest is PlayerDialogRequest.Lyrics,
-                    pagerStart = pagerStart,
-                ).takeIf { expanded }
-                HorizontalPagerIndicator(
-                    modifier = Modifier
-                        .padding(top = 0.dp)
-                        .padding(
-                            start = split?.end ?: 0.dp,
-                            end = if (expanded) deviceChrome.verticalBarArea?.trailingInset ?: 0.dp else 0.dp,
-                        ),
-                    pagerState = playerPagerState,
-                )
-            }
-
             HorizontalPager(
                 modifier = Modifier
                     .ignoreDragsFromBottomGestureZone()
@@ -447,8 +410,8 @@ fun PlayersPager(
                                     // Only the expanded player follows the artwork. The collapsed
                                     // mini player stays the one neutral surface, so its colour is
                                     // identical on every page instead of picking up the cover.
-                                    0f to if (expanded) colors.dominant.copy(alpha = 0.45f) else Color.Transparent,
-                                    0.55f to if (expanded) colors.dominant.copy(alpha = 0.18f) else Color.Transparent,
+                                    0f to colors.dominant.copy(alpha = 0.45f),
+                                    0.55f to colors.dominant.copy(alpha = 0.18f),
                                     1f to Color.Transparent,
                                 ),
                             )
@@ -493,6 +456,11 @@ fun PlayersPager(
                                 playerAction = playerAction1,
                                 chapterProgressEnabled = chapterProgressEnabled,
                                 livePositionFlow = livePositionFlow,
+                                indicator = {
+                                    if (playerDataList.size > 1) {
+                                        HorizontalPagerIndicator(pagerState = playerPagerState)
+                                    }
+                                },
                             )
                         } else {
                             ExpandedPlayerPage(
@@ -1180,9 +1148,13 @@ private fun CollapsedPlayerPage(
     // Server preference gate for chapter-based Next enablement and the chapter subtitle.
     chapterProgressEnabled: Boolean = true,
     livePositionFlow: Flow<Double>? = null,
+    // Rendered inside the page so the dots share the page's artwork wash, not a strip above it.
+    indicator: @Composable () -> Unit = {},
 ) {
     val verticalBarArea = LocalDeviceChrome.current.verticalBarArea
-    CompactPlayerItem(
+    Column {
+        indicator()
+        CompactPlayerItem(
         modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
         item = player,
         colors = colors,
@@ -1191,9 +1163,10 @@ private fun CollapsedPlayerPage(
         onSelectPlayer = if (isWideScreen && verticalBarArea == null) onSelectPlayer else null,
         sendSpinState = sendspinState,
         chapterProgressEnabled = chapterProgressEnabled,
-        livePositionFlow = livePositionFlow,
-        transportOnBar = verticalBarArea != null,
-    )
+            livePositionFlow = livePositionFlow,
+            transportOnBar = verticalBarArea != null,
+        )
+    }
 }
 
 @Preview

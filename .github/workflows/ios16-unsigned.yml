@@ -32,6 +32,7 @@ on:
       - feat/ios-collapsed-build110-20261215
       - feat/ios-collapsed-build111-20261215
       - feat/ios-collapsed-build112-20261215
+      - feat/ios-dots-build113-20261215
 permissions:
   contents: read
 concurrency:
