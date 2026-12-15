@@ -401,9 +401,10 @@ fun PlayersPager(
                 val colors by playerColors.getValue(player)
                 // Dark covers yield a near-black wash that reads as "no colour" on the bar.
                 // Pull it toward the accent so the player still visibly follows the artwork.
-                val washColor = remember(colors.dominant) {
+                val accent = MaterialTheme.colorScheme.primary
+                val washColor = remember(colors.dominant, accent) {
                     if (colors.dominant.luminance() < 0.25f) {
-                        lerp(colors.dominant, MaterialTheme.colorScheme.primary, 0.5f)
+                        lerp(colors.dominant, accent, 0.5f)
                     } else {
                         colors.dominant
                     }
