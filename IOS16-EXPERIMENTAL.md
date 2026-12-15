@@ -148,3 +148,11 @@ The collapsed player and the pager dots above it now share a single artwork-deri
 on their common container, so the entire floating bar changes colour with the cover instead of
 showing a white dot strip over a tinted bar. Expanded, the page itself carries the wash including
 the top safe-area strip.
+
+## Build 112: flat artwork tint on the collapsed bar (2026-12-15)
+
+Pixel sampling on build 111 showed the collapsed bar and its dot strip were both effectively
+white: the page gradient fades to transparent by the time it reaches the bottom of the screen.
+The collapsed bar now uses a flat 55% artwork tint across its whole container, so the dots and
+the bar share one visible colour; the expanded page keeps the fading wash.
+

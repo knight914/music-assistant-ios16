@@ -302,11 +302,13 @@ fun PlayersPager(
         } else {
             null
         }
+        // A uniform wash, not the page gradient: the bar sits near the bottom of the screen,
+        // where a fade-to-transparent would reach the bar effectively colourless. One flat
+        // tint keeps the dot strip and the bar identically coloured on every page.
         val collapsedWash = collapsedColors?.let { c ->
             Brush.verticalGradient(
-                0f to c.dominant.copy(alpha = 0.45f),
-                0.55f to c.dominant.copy(alpha = 0.18f),
-                1f to Color.Transparent,
+                0f to c.dominant.copy(alpha = 0.55f),
+                1f to c.dominant.copy(alpha = 0.55f),
             )
         }
         val collapsedSurface = MaterialTheme.colorScheme.surface
