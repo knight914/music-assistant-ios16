@@ -3,7 +3,6 @@
 
 package io.music_assistant.client.ui.compose.home.players.announcement
 
-import io.music_assistant.client.ui.compose.common.IosSwitch
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -154,14 +153,14 @@ fun AnnouncementDialog(
                             text = stringResource(Res.string.announcement_chime),
                             modifier = Modifier.weight(1f),
                         )
-                        IosSwitch(checked = chime ?: true, onCheckedChange = { chime = it })
+                        Switch(checked = chime ?: true, onCheckedChange = { chime = it })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = stringResource(Res.string.announcement_custom_volume),
                             modifier = Modifier.weight(1f),
                         )
-                        IosSwitch(
+                        Switch(
                             checked = volume != null,
                             onCheckedChange = { on ->
                                 volume = (player.player.currentVolume ?: DEFAULT_VOLUME).takeIf { on }

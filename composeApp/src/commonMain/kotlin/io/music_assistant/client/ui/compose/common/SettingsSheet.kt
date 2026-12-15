@@ -109,7 +109,7 @@ object SettingsSheet {
                 modifier = Modifier.weight(1f),
             )
 
-            IosSwitch(checked = checked, onCheckedChange = onChange)
+            Switch(checked = checked, onCheckedChange = onChange)
         }
     }
 
