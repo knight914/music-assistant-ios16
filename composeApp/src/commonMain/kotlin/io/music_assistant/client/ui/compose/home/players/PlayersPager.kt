@@ -417,14 +417,22 @@ fun PlayersPager(
                             // fixed container tokens.
                             .background(MaterialTheme.colorScheme.surface)
                             .background(
-                                brush = Brush.verticalGradient(
-                                    // Only the expanded player follows the artwork. The collapsed
-                                    // mini player stays the one neutral surface, so its colour is
-                                    // identical on every page instead of picking up the cover.
-                                    0f to washColor.copy(alpha = 0.45f),
-                                    0.55f to washColor.copy(alpha = 0.18f),
-                                    1f to Color.Transparent,
-                                ),
+                                brush = if (expanded) {
+                                    // Full player: artwork colour strongest at the top, fading down.
+                                    Brush.verticalGradient(
+                                        0f to washColor.copy(alpha = 0.45f),
+                                        0.55f to washColor.copy(alpha = 0.18f),
+                                        1f to Color.Transparent,
+                                    )
+                                } else {
+                                    // Mini player: one flat tint over the whole bar, so the dot
+                                    // strip and the bar body read as the same artwork colour
+                                    // instead of fading out half-way down a 90 dp page.
+                                    Brush.verticalGradient(
+                                        0f to washColor.copy(alpha = 0.55f),
+                                        1f to washColor.copy(alpha = 0.55f),
+                                    )
+                                },
                             )
                             .then(
                                 if (expanded) {
