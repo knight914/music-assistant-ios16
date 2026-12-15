@@ -70,6 +70,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
@@ -397,6 +399,15 @@ fun PlayersPager(
                 }
 
                 val colors by playerColors.getValue(player)
+                // Dark covers yield a near-black wash that reads as "no colour" on the bar.
+                // Pull it toward the accent so the player still visibly follows the artwork.
+                val washColor = remember(colors.dominant) {
+                    if (colors.dominant.luminance() < 0.25f) {
+                        lerp(colors.dominant, MaterialTheme.colorScheme.primary, 0.5f)
+                    } else {
+                        colors.dominant
+                    }
+                }
 
                 Box(modifier = Modifier.wrapContentHeight()) {
                     Column(
@@ -410,8 +421,8 @@ fun PlayersPager(
                                     // Only the expanded player follows the artwork. The collapsed
                                     // mini player stays the one neutral surface, so its colour is
                                     // identical on every page instead of picking up the cover.
-                                    0f to colors.dominant.copy(alpha = 0.45f),
-                                    0.55f to colors.dominant.copy(alpha = 0.18f),
+                                    0f to washColor.copy(alpha = 0.45f),
+                                    0.55f to washColor.copy(alpha = 0.18f),
                                     1f to Color.Transparent,
                                 ),
                             )
