@@ -428,8 +428,11 @@ fun PlayersPager(
                             .background(MaterialTheme.colorScheme.surface)
                             .background(
                                 brush = Brush.verticalGradient(
-                                    0f to colors.dominant.copy(alpha = 0.45f),
-                                    0.55f to colors.dominant.copy(alpha = 0.18f),
+                                    // Only the expanded player follows the artwork. The collapsed
+                                    // mini player stays the one neutral surface, so its colour is
+                                    // identical on every page instead of picking up the cover.
+                                    if (expanded) colors.dominant.copy(alpha = 0.45f) else Color.Transparent,
+                                    0.55f to if (expanded) colors.dominant.copy(alpha = 0.18f) else Color.Transparent,
                                     1f to Color.Transparent,
                                 ),
                             ),

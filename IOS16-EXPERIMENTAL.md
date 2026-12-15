@@ -135,3 +135,9 @@ nothing in the sources changed between 104 and 105.
   Material `TopAppBar`.
 - The pager dot strip is hidden on the expanded player (it stays above the mini player), so the
   empty band that used to hold it is gone.
+
+## Build 109: collapsed player keeps one colour (2026-12-15)
+
+The artwork wash from build 106 also painted the collapsed player inside the floating bar, so the
+mini player changed colour with the cover. The wash is now applied only while the player is
+expanded; collapsed it is the neutral surface plus its outline, identical on every page.
