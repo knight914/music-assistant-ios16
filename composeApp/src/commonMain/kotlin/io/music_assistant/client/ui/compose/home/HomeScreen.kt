@@ -3,6 +3,7 @@
 
 package io.music_assistant.client.ui.compose.home
 
+import io.music_assistant.client.ui.compose.common.IosSwitch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -243,7 +244,7 @@ fun HomeScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     // Keep at least one row visible: block disabling the last enabled one.
-                                    Switch(
+                                    IosSwitch(
                                         checked = enabled,
                                         enabled = !enabled || enabledCount > 1,
                                         onCheckedChange = { newEnabled ->

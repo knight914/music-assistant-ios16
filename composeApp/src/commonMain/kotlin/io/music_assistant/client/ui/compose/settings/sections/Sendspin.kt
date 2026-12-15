@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.settings.sections
 
+import io.music_assistant.client.ui.compose.common.IosSwitch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -125,7 +126,7 @@ fun SendspinSettingsSection(
                 text = stringResource(Res.string.settings_local_player),
                 style = MaterialTheme.typography.titleLargeEmphasized,
             )
-            Switch(
+            IosSwitch(
                 checked = enabled,
                 onCheckedChange = onEnabledChange,
             )
@@ -507,7 +508,7 @@ private fun HiResAudioSection(
             )
         },
         trailingContent = {
-            Switch(
+            IosSwitch(
                 checked = settings.effectiveBitDepth() == SettingsRepository.BIT_DEPTH_HI_RES,
                 onCheckedChange = { hiRes ->
                     onBitDepthChange(

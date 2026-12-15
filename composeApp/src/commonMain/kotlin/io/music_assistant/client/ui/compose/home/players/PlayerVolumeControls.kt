@@ -143,7 +143,7 @@ internal fun PlayerVolumeControls(
                                         thumb = {
                                             SliderDefaults.Thumb(
                                                 interactionSource = remember { MutableInteractionSource() },
-                                                thumbSize = DpSize(16.dp, 16.dp),
+                                                thumbSize = DpSize(14.dp, 14.dp),
                                                 colors = volumeSliderColors,
                                             )
                                         },
@@ -155,7 +155,7 @@ internal fun PlayerVolumeControls(
                                                 trackInsideCornerSize = 0.dp,
                                                 drawStopIndicator = null,
                                                 // Square inside corners leave 0 % and 100 % with a square end.
-                                                modifier = Modifier.height(4.dp).clip(CircleShape),
+                                                modifier = Modifier.height(3.dp).clip(CircleShape),
                                             )
                                         },
                                     )

@@ -3,6 +3,7 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.compose.common.IosSwitch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,7 +116,7 @@ private fun DspContent(
                 stringResource(Res.string.dsp_enable),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Switch(
+            IosSwitch(
                 checked = state.config.enabled,
                 onCheckedChange = { onToggleEnabled() },
             )
