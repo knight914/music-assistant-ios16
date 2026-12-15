@@ -29,6 +29,7 @@ on:
       - feat/ios-toolbar-build107-20261215
       - feat/ios-cards-title-build108-20261215
       - feat/ios-collapsed-build109-20261215
+      - feat/ios-collapsed-build110-20261215
 permissions:
   contents: read
 concurrency:

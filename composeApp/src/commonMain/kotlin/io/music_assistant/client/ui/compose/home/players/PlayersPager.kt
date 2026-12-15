@@ -296,7 +296,23 @@ fun PlayersPager(
         var pagerStart by remember { mutableStateOf(0.dp) }
         // The top safe-area inset is applied inside each page's own background below, so the
         // artwork wash paints the status-bar strip too instead of leaving a white band above it.
-        val modifier = Modifier.conditional(deviceChrome.pageSplit != null) {
+        val collapsedColors = if (!expanded) {
+            playerColors[playerDataList.getOrNull(playerPagerState.currentPage) ?: playerDataList.firstOrNull()]
+                ?.value
+        } else {
+            null
+        }
+        val modifier = Modifier
+            .conditional(!expanded && collapsedColors != null) {
+                background(MaterialTheme.colorScheme.surface).background(
+                    Brush.verticalGradient(
+                        0f to collapsedColors!!.dominant.copy(alpha = 0.45f),
+                        0.55f to collapsedColors!!.dominant.copy(alpha = 0.18f),
+                        1f to Color.Transparent,
+                    ),
+                )
+            }
+            .conditional(deviceChrome.pageSplit != null) {
             onGloballyPositioned { pagerStart = with(density) { it.positionInWindow().x.toDp() } }
         }
         Column(modifier = modifier) {
@@ -427,7 +443,7 @@ fun PlayersPager(
                                     // Only the expanded player follows the artwork. The collapsed
                                     // mini player stays the one neutral surface, so its colour is
                                     // identical on every page instead of picking up the cover.
-                                    if (expanded) colors.dominant.copy(alpha = 0.45f) else Color.Transparent,
+                                    0f to if (expanded) colors.dominant.copy(alpha = 0.45f) else Color.Transparent,
                                     0.55f to if (expanded) colors.dominant.copy(alpha = 0.18f) else Color.Transparent,
                                     1f to Color.Transparent,
                                 ),

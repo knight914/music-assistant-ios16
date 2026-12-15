@@ -141,3 +141,10 @@ nothing in the sources changed between 104 and 105.
 The artwork wash from build 106 also painted the collapsed player inside the floating bar, so the
 mini player changed colour with the cover. The wash is now applied only while the player is
 expanded; collapsed it is the neutral surface plus its outline, identical on every page.
+
+## Build 110: one artwork wash for the whole mini player (2026-12-15)
+
+The collapsed player and the pager dots above it now share a single artwork-derived wash painted
+on their common container, so the entire floating bar changes colour with the cover instead of
+showing a white dot strip over a tinted bar. Expanded, the page itself carries the wash including
+the top safe-area strip.
