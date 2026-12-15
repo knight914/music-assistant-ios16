@@ -302,15 +302,17 @@ fun PlayersPager(
         } else {
             null
         }
+        val collapsedWash = collapsedColors?.let { c ->
+            Brush.verticalGradient(
+                0f to c.dominant.copy(alpha = 0.45f),
+                0.55f to c.dominant.copy(alpha = 0.18f),
+                1f to Color.Transparent,
+            )
+        }
+        val collapsedSurface = MaterialTheme.colorScheme.surface
         val modifier = Modifier
-            .conditional(!expanded && collapsedColors != null) {
-                background(MaterialTheme.colorScheme.surface).background(
-                    Brush.verticalGradient(
-                        0f to collapsedColors!!.dominant.copy(alpha = 0.45f),
-                        0.55f to collapsedColors!!.dominant.copy(alpha = 0.18f),
-                        1f to Color.Transparent,
-                    ),
-                )
+            .conditional(collapsedWash != null) {
+                background(collapsedSurface).background(collapsedWash!!)
             }
             .conditional(deviceChrome.pageSplit != null) {
             onGloballyPositioned { pagerStart = with(density) { it.positionInWindow().x.toDp() } }
