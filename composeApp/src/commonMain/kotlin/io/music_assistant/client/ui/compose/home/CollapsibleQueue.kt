@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -159,10 +160,18 @@ fun CollapsibleQueue(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .clickable(role = Role.Button) { onQueueExpandedSwitch() },
-            // Translucent: the artwork wash behind the player tints it, so the capsule is
-            // dynamically coloured without hardcoding a wash value here.
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+            // A translucent overlay plus a hairline: on a dark artwork wash the old surface
+            // token disappeared into the page entirely, leaving text floating with no button.
+            color = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+                Color.Black.copy(alpha = 0.06f)
+            } else {
+                Color.White.copy(alpha = 0.10f)
+            },
             contentColor = MaterialTheme.colorScheme.onSurface,
+            border = androidx.compose.foundation.BorderStroke(
+                0.5.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+            ),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 16.dp),
