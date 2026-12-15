@@ -27,6 +27,7 @@ on:
       - feat/ios-sheets-queue-build105-20261214
       - feat/ios-dynamic-build106-20261215
       - feat/ios-toolbar-build107-20261215
+      - feat/ios-cards-title-build108-20261215
 permissions:
   contents: read
 concurrency:

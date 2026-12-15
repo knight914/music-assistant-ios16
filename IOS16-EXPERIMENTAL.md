@@ -126,3 +126,12 @@ nothing in the sources changed between 104 and 105.
   container, so its colour is identical on every page and no longer shifts with the backdrop.
 - Pager dots use one hue (on-surface, current at full strength) at 5/3 dp and an 8 dp band with
   no extra top padding, removing the empty strip above the player header.
+
+## Build 108: plain shelf rows, large settings title (2026-12-15)
+
+- Discover shelf tiles no longer sit on a filled `surfaceVariant` card; they render on the page
+  background like an iOS media shelf.
+- Settings uses a compact action row plus an iOS large title (`headlineLarge`) instead of a
+  Material `TopAppBar`.
+- The pager dot strip is hidden on the expanded player (it stays above the mini player), so the
+  empty band that used to hold it is gone.

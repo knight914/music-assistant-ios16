@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -193,17 +195,17 @@ fun SettingsScreen(goHome: () -> Unit, exitApp: () -> Unit) {
 
     TopBarLayout(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.nav_settings)) },
-                actions = {
-                    ThemeChooser(
-                        modifier = Modifier.padding(end = 16.dp),
-                        currentTheme = theme.value,
-                    ) { changedTheme ->
-                        themeViewModel.switchTheme(changedTheme)
-                    }
-                },
-                navigationIcon = {
+            // iOS settings: a compact action row, then a large left-aligned title.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .windowInsetsPadding(WindowInsets.statusBars),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     if (isAuthenticated) {
                         IconButton(onClick = goHome) {
                             Icon(
@@ -212,8 +214,22 @@ fun SettingsScreen(goHome: () -> Unit, exitApp: () -> Unit) {
                             )
                         }
                     }
-                },
-            )
+                    Spacer(Modifier.weight(1f))
+                    ThemeChooser(
+                        modifier = Modifier.padding(end = 12.dp),
+                        currentTheme = theme.value,
+                    ) { changedTheme ->
+                        themeViewModel.switchTheme(changedTheme)
+                    }
+                }
+                Text(
+                    text = stringResource(Res.string.nav_settings),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(start = 16.dp, bottom = 6.dp),
+                )
+            }
         },
     ) {
         Column(

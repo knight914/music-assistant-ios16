@@ -304,7 +304,7 @@ fun PlayersPager(
             onGloballyPositioned { pagerStart = with(density) { it.positionInWindow().x.toDp() } }
         }
         Column(modifier = modifier) {
-            if (playerDataList.size > 1) {
+            if (!expanded && playerDataList.size > 1) {
                 // Over the player's own page, not over the queue beside it.
                 val split = pageSplitOrNull(
                     lyricsOpen = dialogRequest is PlayerDialogRequest.Lyrics,

@@ -347,7 +347,9 @@ fun CategoryRow(
                     modifier = Modifier.widthIn(max = 360.dp).fillParentMaxWidth(STACKED_COLUMN_FRACTION),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    val cardColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    // iOS keeps shelf rows on the page background; the filled card was the
+                    // last Material-looking surface on Discover.
+                    val cardColor = Color.Transparent
                     pair.forEach {
                         // The card shape matches the ripple shape of RowItem.
                         Box(Modifier.clip(RoundedCornerShape(8.dp)).background(cardColor)) {
