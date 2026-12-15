@@ -25,6 +25,7 @@ on:
       - feat/ios-look-build103-20261214
       - feat/ios-sheets-queue-build104-20261214
       - feat/ios-sheets-queue-build105-20261214
+      - feat/ios-dynamic-build106-20261215
 permissions:
   contents: read
 concurrency:

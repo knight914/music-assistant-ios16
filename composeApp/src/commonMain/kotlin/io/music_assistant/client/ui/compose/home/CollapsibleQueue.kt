@@ -159,7 +159,9 @@ fun CollapsibleQueue(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .clickable(role = Role.Button) { onQueueExpandedSwitch() },
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
+            // Translucent: the artwork wash behind the player tints it, so the capsule is
+            // dynamically coloured without hardcoding a wash value here.
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Row(

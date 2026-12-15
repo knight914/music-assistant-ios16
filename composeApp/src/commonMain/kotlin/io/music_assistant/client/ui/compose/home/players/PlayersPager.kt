@@ -421,12 +421,15 @@ fun PlayersPager(
                 Box(modifier = Modifier.wrapContentHeight()) {
                     Column(
                         Modifier
+                            // The page follows the artwork: a wash of the extracted dominant
+                            // colour over the plain surface, fading downward, instead of two
+                            // fixed container tokens.
+                            .background(MaterialTheme.colorScheme.surface)
                             .background(
                                 brush = Brush.verticalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        colors.dominant.inactive(),
-                                    ),
+                                    0f to colors.dominant.copy(alpha = 0.45f),
+                                    0.55f to colors.dominant.copy(alpha = 0.18f),
+                                    1f to Color.Transparent,
                                 ),
                             ),
                     ) {

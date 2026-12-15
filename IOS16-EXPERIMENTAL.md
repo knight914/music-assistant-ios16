@@ -109,3 +109,13 @@ Device acceptance is still required; tests do not cover gesture feel.
 macOS-26 build jobs were cancelled three times after 15 minutes with no runner assigned, while
 the test job on the same label completed. The device build job alone now requests `macos-15`;
 nothing in the sources changed between 104 and 105.
+
+## Build 106: artwork-driven player wash (2026-12-15)
+
+- The player page paints a wash of the artwork's extracted dominant colour over the plain
+  surface (45% at the top, fading to transparent) instead of two fixed container tokens, so the
+  page colour visibly follows the current cover.
+- The queue capsule is a translucent surface (55%) rather than an opaque container, so it picks
+  up the same wash and reads as dynamically coloured.
+- Requires the existing dynamic-colours setting; when it is off the same code falls back to the
+  accent container colour.
