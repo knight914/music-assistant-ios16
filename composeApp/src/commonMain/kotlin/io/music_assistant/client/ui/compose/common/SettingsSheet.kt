@@ -134,11 +134,10 @@ object SettingsSheet {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 options.forEach { option ->
-                    FilterChip(
+                    IosChip(
                         selected = option == selected,
                         onClick = { onSelect(option) },
-                        label = { Text(stringResource(optionLabel(option))) },
-                    )
+                    ) { Text(stringResource(optionLabel(option))) }
                 }
             }
         }
@@ -167,11 +166,10 @@ object SettingsSheet {
                 options.forEach { option ->
                     val text = stringResource(optionLabel(option))
 
-                    FilterChip(
+                    IosChip(
                         selected = option in selected,
                         onClick = { onToggle(option) },
-                        label = { Text(text) },
-                    )
+                    ) { Text(text) }
                 }
             }
         }

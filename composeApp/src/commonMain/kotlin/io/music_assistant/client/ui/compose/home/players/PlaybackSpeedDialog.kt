@@ -2,6 +2,7 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.compose.common.IosChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -102,11 +103,10 @@ fun PlaybackSpeedDialog(
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PRESETS.forEach { preset ->
-                        FilterChip(
+                        IosChip(
                             selected = abs(selected - preset) < SPEED_STEP / 2,
                             onClick = { selected = preset },
-                            label = { Text("${formatDecimal(preset, 2)}x") },
-                        )
+                        ) { Text("${formatDecimal(preset, 2)}x") }
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))

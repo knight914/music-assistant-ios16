@@ -95,7 +95,7 @@ fun <T> ReorderableEnabledList(
                     )
                     // Enforce min=1 enabled unless caller opts out.
                     val canToggle = canDisableLast || enabled.not() || enabledCount > 1
-                    Switch(
+                    IosSwitch(
                         checked = enabled,
                         enabled = canToggle,
                         onCheckedChange = { newEnabled ->
