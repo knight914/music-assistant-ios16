@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import io.music_assistant.client.ui.compose.common.IosChip
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
@@ -477,24 +478,22 @@ private fun <T> FilterSelector(
             null
         }
 
-        FilterChip(
-            modifier = Modifier
-                .semantics {
-                    if (chipContentDescription != null) {
-                        contentDescription = chipContentDescription
-                    }
-                },
+        IosChip(
             selected = true,
             onClick = { expanded = true },
-            label = {
-                Text(
-                    label,
-                    modifier = Modifier.widthIn(max = 96.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            modifier = Modifier.semantics {
+                if (chipContentDescription != null) {
+                    contentDescription = chipContentDescription
+                }
             },
-        )
+        ) {
+            Text(
+                label,
+                modifier = Modifier.widthIn(max = 96.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
 
         DropdownMenu(
             expanded = expanded,

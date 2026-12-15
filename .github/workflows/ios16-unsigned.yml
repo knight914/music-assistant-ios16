@@ -35,6 +35,7 @@ on:
       - feat/ios-dots-build113-20261215
       - feat/ios-tint-build114-20261215
       - feat/ios-tint-build115-20261215
+      - feat/ios-titles-build116-20261216
 permissions:
   contents: read
 concurrency:

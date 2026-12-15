@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.library
 
+import io.music_assistant.client.ui.compose.common.IosLargeTitleBar
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -96,24 +97,13 @@ internal fun MediaSectionScreen(
     TopBarLayout(
         topBar = {
             Column {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(title ?: stringResource(Res.string.nav_browse))
-                            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelSmall)
-                        }
-                    },
+                IosLargeTitleBar(
+                    title = title ?: stringResource(Res.string.nav_browse),
+                    subtitle = subtitle,
+                    onBack = onBack,
                     actions = {
                         if (onRefresh != null) {
                             TextButton(onClick = onRefresh) { Text(stringResource(Res.string.refresh)) }
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(Res.string.common_back),
-                            )
                         }
                     },
                 )

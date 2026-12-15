@@ -3,6 +3,7 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.compose.common.IosChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -136,10 +137,12 @@ fun SelectPlayerSheet(
             Text("控制目标不代表已确认出声。仅控制不会移动音乐；转移由服务器确认后更新。",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.FilterChip(selected = !transferMode, onClick = { transferMode = false },
-                    label = { Text("仅控制设备") })
-                androidx.compose.material3.FilterChip(selected = transferMode, onClick = { transferMode = true },
-                    enabled = selectedPlayer.queueInfo != null, label = { Text("转移音乐") })
+                IosChip(selected = !transferMode, onClick = { transferMode = false }) { Text("仅控制设备") }
+                IosChip(
+                    selected = transferMode,
+                    onClick = { transferMode = true },
+                    enabled = selectedPlayer.queueInfo != null,
+                ) { Text("转移音乐") }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.TextButton(onClick = {

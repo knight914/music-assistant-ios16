@@ -156,3 +156,13 @@ white: the page gradient fades to transparent by the time it reaches the bottom 
 The collapsed bar now uses a flat 55% artwork tint across its whole container, so the dots and
 the bar share one visible colour; the expanded page keeps the fading wash.
 
+
+## Build 116: large titles and capsule selectors (2026-12-16)
+
+- New `IosLargeTitleBar`: a 44 dp action row plus a 34 pt left-aligned title with optional
+  subtitle. Used on Discover and on library/browse screens; search-first screens keep their
+  search field instead.
+- Sort, category-filter and player-selection chips now use `IosChip` (accent-tinted capsule),
+  with an `enabled` state for "transfer music".
+- No chevrons were added to list rows: tapping a row plays/opens, so an arrow would imply
+  navigation that does not exist.

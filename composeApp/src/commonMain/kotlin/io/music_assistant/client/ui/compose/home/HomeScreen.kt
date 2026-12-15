@@ -3,6 +3,7 @@
 
 package io.music_assistant.client.ui.compose.home
 
+import io.music_assistant.client.ui.compose.common.IosLargeTitleBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -365,13 +366,9 @@ private fun LandingPageTopBar(
     onRefresh: () -> Unit,
     onToggleEditMode: () -> Unit,
 ) {
-    TopAppBar(
-        title = {
-            Text(
-                stringResource(Res.string.nav_discover),
-                modifier = Modifier.testTag(ScreenSemantics.TITLE_TAG),
-            )
-        },
+    IosLargeTitleBar(
+        title = stringResource(Res.string.nav_discover),
+        titleTag = ScreenSemantics.TITLE_TAG,
         actions = {
             IconButton(onClick = onToggleEditMode) {
                 Icon(

@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common
 
+import io.music_assistant.client.ui.compose.common.IosChip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -34,26 +35,20 @@ fun SortChip(
     val showsDirection = offers.firstOrNull { it.field == currentSort.field }?.supportsDirection != false
 
     Box {
-        FilterChip(
-            selected = true,
-            onClick = { expanded = true },
-            label = { Text(currentSort.field.localizedName()) },
-            trailingIcon = if (showsDirection) {
-                {
-                    Icon(
-                        if (currentSort.descending) {
-                            Icons.Default.ArrowDownward
-                        } else {
-                            Icons.Default.ArrowUpward
-                        },
-                        contentDescription = stringResource(Res.string.cd_sort_direction),
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            } else {
-                null
-            },
-        )
+        IosChip(selected = true, onClick = { expanded = true }) {
+            Text(currentSort.field.localizedName())
+            if (showsDirection) {
+                Icon(
+                    if (currentSort.descending) {
+                        Icons.Default.ArrowDownward
+                    } else {
+                        Icons.Default.ArrowUpward
+                    },
+                    contentDescription = stringResource(Res.string.cd_sort_direction),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
 
         SortDropdownMenu(
             expanded = expanded,
