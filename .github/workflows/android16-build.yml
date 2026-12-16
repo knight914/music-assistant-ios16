@@ -1,6 +1,8 @@
 name: Android Build (b116)
 
 on:
+  push:
+    branches: [feat/android-b116]
   workflow_dispatch:
 
 permissions:
