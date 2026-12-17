@@ -36,6 +36,7 @@ on:
       - feat/ios-tint-build114-20261215
       - feat/ios-tint-build115-20261215
       - feat/ios-titles-build116-20261216
+      - feat/ios-localization-build117-20261216
 permissions:
   contents: read
 concurrency:

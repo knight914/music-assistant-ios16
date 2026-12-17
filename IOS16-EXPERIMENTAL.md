@@ -166,3 +166,11 @@ the bar share one visible colour; the expanded page keeps the fading wash.
   with an `enabled` state for "transfer music".
 - No chevrons were added to list rows: tapping a row plays/opens, so an arrow would imply
   navigation that does not exist.
+
+## Build 117: declare zh-Hans so iOS offers per-app language (2026-12-16)
+
+`CFBundleLocalizations` listed `zh-CN` but not the standard `zh-Hans` / `zh-Hans-CN`, and the bundle
+only ships `en.lproj`. Certificate-based installers that re-evaluate the bundle's localizations fell
+back to English. The plist now declares both Chinese identifiers and enables
+`CFBundleAllowMixedLocalizations`, which makes iOS show Settings → Music Assistant → Language and
+keeps the Compose `values-zh-rCN` resources selected.
