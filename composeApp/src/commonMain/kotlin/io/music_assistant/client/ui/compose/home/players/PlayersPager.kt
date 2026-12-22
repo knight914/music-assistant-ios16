@@ -580,6 +580,11 @@ fun PlayersPager(
                         val livePositionFlow = remember(positionKey) {
                             positionKey?.let { homeScreenViewModel.observePosition(it) }
                         }
+                        // Sampled once per page: drives the compact lyric line under the title.
+                        val livePositionObserved by (livePositionFlow ?: kotlinx.coroutines.flow.flowOf(0.0))
+                            .collectAsStateWithLifecycle(
+                                initialValue = player.queueInfo?.elapsedTime ?: 0.0,
+                            )
                         // Buffered-ahead seconds — local player only, and only when the user has the
                         // buffer indicator enabled; remote players / disabled → null (no segment).
                         val showBufferViz by homeScreenViewModel.showBufferVisualization
@@ -604,6 +609,16 @@ fun PlayersPager(
                                 chapterProgressEnabled = chapterProgressEnabled,
                                 livePositionFlow = livePositionFlow,
                                 playsDeviceAudio = deviceAudio.target?.playerId == playerId,
+                                lyricLine = rememberMiniLyric(
+                                    track = player.queueInfo?.currentItem?.track as? Track,
+                                    positionSec = livePositionObserved,
+                                    homeScreenViewModel = homeScreenViewModel,
+                                ),
+                                onLyricsClick = {
+                                    player.queueInfo?.currentItem?.track?.itemId?.let { itemId ->
+                                        dialogRequest = PlayerDialogRequest.Lyrics(playerId, itemId)
+                                    }
+                                },
                             )
                         } else {
                             ExpandedPlayerPage(
@@ -1517,6 +1532,8 @@ private fun CollapsedPlayerPage(
     chapterProgressEnabled: Boolean = true,
     livePositionFlow: Flow<Double>? = null,
     playsDeviceAudio: Boolean = false,
+    lyricLine: String? = null,
+    onLyricsClick: (() -> Unit)? = null,
 ) {
     val verticalBarArea = LocalDeviceChrome.current.verticalBarArea
     CompactPlayerItem(

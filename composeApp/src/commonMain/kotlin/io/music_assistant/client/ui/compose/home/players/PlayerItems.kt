@@ -148,6 +148,9 @@ fun CompactPlayerItem(
     // Grouping goes into the player chip if there is one ([onSelectPlayer]), else before Play, in place of Next.
     // A player without grouping shows neither.
     onGroup: (() -> Unit)? = null,
+    // Live lyric line for the subtitle; null keeps the chapter/media subtitle.
+    lyricLine: String? = null,
+    onLyricsClick: (() -> Unit)? = null,
 ) {
     val currentMedia = item.player.currentMedia
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -238,13 +241,20 @@ fun CompactPlayerItem(
                 )
                 // Powered off: no subtitle line.
                 if (!poweredOff) {
-                    (chapterName ?: currentMedia?.subtitle)?.let {
+                    (lyricLine ?: chapterName ?: currentMedia?.subtitle)?.let {
                         Text(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .fadingEdges(marqueeFade)
                                 .basicMarquee()
-                                .padding(start = marqueeFade),
+                                .padding(start = marqueeFade)
+                                .then(
+                                    if (lyricLine != null && onLyricsClick != null) {
+                                        Modifier.clickable(onClick = onLyricsClick)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
                             text = it,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
