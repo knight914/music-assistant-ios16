@@ -47,12 +47,25 @@ final class OAuthWebSession: NSObject, OAuthHandler, ASWebAuthenticationPresenta
         }
 
         // A fresh session per attempt — a second start() on the same instance returns false.
-        let session = ASWebAuthenticationSession(
-            url: authURL,
-            callback: .customScheme(KmpHelper.shared.oauthCallbackScheme())
-        ) { [weak self] callbackURL, error in
+        let scheme = KmpHelper.shared.oauthCallbackScheme()
+        let completion: (URL?, Error?) -> Void = { [weak self] callbackURL, error in
             self?.session = nil
             self?.finish(callbackURL: callbackURL, error: error)
+        }
+        // The customScheme initializer is iOS 17.4+; iOS 16 builds use the scheme-string one.
+        let session: ASWebAuthenticationSession
+        if #available(iOS 17.4, *) {
+            session = ASWebAuthenticationSession(
+                url: authURL,
+                callback: .customScheme(scheme),
+                completionHandler: completion
+            )
+        } else {
+            session = ASWebAuthenticationSession(
+                url: authURL,
+                callbackURLScheme: scheme,
+                completionHandler: completion
+            )
         }
         session.presentationContextProvider = self
         // Share Safari's cookies: a user already signed in to their Home Assistant gets a
