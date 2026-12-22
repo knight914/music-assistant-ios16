@@ -28,6 +28,10 @@ final class NowPlayingInfoStore {
 
     private var trackKeys: [String: Any] = [:]
     private var transport: TransportAnchor?
+    /// Lyric overlay, identity-stamped: only the presented track's line is rendered, and it
+    /// never overwrites the stored metadata (the original title/artist are read back on flush).
+    private var lyricContentId: String?
+    private var lyricLine: String?
     private var flushScheduled = false
     /// Bumped by `clear()` so an already-scheduled flush closure becomes a no-op.
     private var generation: UInt64 = 0
@@ -68,6 +72,15 @@ final class NowPlayingInfoStore {
         markDirty()
     }
 
+    /// The line being sung, or nil to restore the metadata. Ignored for a track that is not
+    /// the presented one, so a late lyric from the previous track cannot paint over the new one.
+    func setLyric(contentId: String?, line: String?) {
+        dispatchPrecondition(condition: .onQueue(.main))
+        lyricContentId = contentId
+        lyricLine = line?.trimmingCharacters(in: .whitespacesAndNewlines)
+        markDirty()
+    }
+
     /// nil `elapsedSec` updates rate only, keeping the last known anchor.
     /// No-op while no track is set (a late write must not resurrect cleared state).
     func setTransport(elapsedSec: Double?, rate: Double) {
@@ -88,6 +101,8 @@ final class NowPlayingInfoStore {
     func clear() {
         dispatchPrecondition(condition: .onQueue(.main))
         trackKeys.removeAll()
+        lyricContentId = nil
+        lyricLine = nil
         transport = nil
         generation &+= 1
         flushScheduled = false
@@ -110,7 +125,20 @@ final class NowPlayingInfoStore {
     func flushNow() {
         dispatchPrecondition(condition: .onQueue(.main))
         flushScheduled = false
+        guard !trackKeys.isEmpty else { return }
         var info = trackKeys
+        if lyricContentId == (trackKeys[MPNowPlayingInfoPropertyExternalContentIdentifier] as? String),
+           let line = lyricLine, !line.isEmpty {
+            // No lyric row exists on the system surfaces: the line takes the title, and the
+            // original title · artist become the subtitle so the track stays identifiable.
+            info[MPMediaItemPropertyTitle] = line
+            let title = trackKeys[MPMediaItemPropertyTitle] as? String
+            let artist = trackKeys[MPMediaItemPropertyArtist] as? String
+            info[MPMediaItemPropertyArtist] = [title, artist]
+                .compactMap { $0 }
+                .filter { !$0.isEmpty }
+                .joined(separator: " · ")
+        }
         if let transport {
             info[MPNowPlayingInfoPropertyPlaybackRate] = transport.rate
             if let elapsedSec = transport.elapsedSec {

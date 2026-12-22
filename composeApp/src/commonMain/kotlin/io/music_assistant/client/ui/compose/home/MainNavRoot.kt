@@ -740,6 +740,9 @@ private fun mainNavEntryProvider(
                         else -> Unit
                     }
                 },
+                onNavigateToList = { title, itemList ->
+                    multiBackStack.add(MainNav.ItemList(title, itemList))
+                },
                 providerIconFetcher = providerViewModel.providerIconFetcher(),
                 actionsViewModel = actionsViewModel,
                 state = screenState,

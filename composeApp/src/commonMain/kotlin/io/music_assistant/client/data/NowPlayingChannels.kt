@@ -62,6 +62,19 @@ data class NowPlayingTransport(
     val rate: Double,
 )
 
+/**
+ * The line being sung right now, identity-stamped with [mediaItemId].
+ *
+ * The system surfaces (lock screen, Dynamic Island) have no lyric row of their own, so the
+ * consumer swaps the title for [line] while it belongs to the presented track. A null or blank
+ * [line] restores the original metadata.
+ */
+data class NowPlayingLyric(val mediaItemId: String, val line: String?)
+
+/** The line that belongs to [seconds]: the last timestamp at or before it, blank lines dropped. */
+internal fun syncedLyricAt(lines: List<io.music_assistant.client.data.model.client.LrcLine>, seconds: Double): String? =
+    lines.lastOrNull { it.timeMs <= (seconds * 1000).toLong() }?.text?.takeIf { it.isNotBlank() }
+
 /** Current queue modes and whether their system controls are available. */
 data class NowPlayingModes(
     val shuffleEnabled: Boolean,

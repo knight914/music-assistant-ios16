@@ -70,6 +70,9 @@ fun HomeScreen(
     homeScreenViewModel: HomeScreenViewModel,
     contentPadding: PaddingValues,
     onNavigateClick: (AppMediaItem) -> Unit,
+    // "View all" of a server row: opens the row's own list screen. The row carries the list
+    // (server-side paging lives behind it), so the callback only has to push the route.
+    onNavigateToList: (String, ItemList) -> Unit = { _, _ -> },
     providerIconFetcher: ProviderIconFetcher,
     actionsViewModel: ActionsViewModel,
     state: HomeScreenState,
@@ -136,6 +139,7 @@ fun HomeScreen(
                     data = if (row.loading) DataState.Loading() else DataState.Data(row.category),
                     itemCategoryProvider = { it },
                     onNavigateClick = onNavigateClick,
+                    onNavigateToList = onNavigateToList,
                     onPlayClick = homeScreenViewModel::onPlayClick,
                     playlistActions = actionsViewModel,
                     libraryActions = actionsViewModel,

@@ -14,6 +14,7 @@ import io.music_assistant.client.data.model.client.ImageType
 import io.music_assistant.client.data.model.client.Player
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerFilter
+import io.music_assistant.client.data.model.client.Lyrics
 import io.music_assistant.client.data.model.client.PlayerListOptions
 import io.music_assistant.client.data.model.client.Queue
 import io.music_assistant.client.data.model.client.QueueInfo
@@ -83,7 +84,9 @@ import io.music_assistant.client.utils.currentTimeMillis
 import io.music_assistant.client.utils.origin
 import io.music_assistant.client.utils.resultAs
 import io.music_assistant.client.utils.resultAsEach
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
@@ -98,7 +101,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -362,6 +367,55 @@ class MainDataSource(
     /** Local player paired with the chapter every system-media channel presents. */
     private val localPlayerPresentation =
         localPlayer.withPresentationChapter(userPreferences, positionTracker) { it }
+
+    /**
+     * Lock-screen and Dynamic Island lyric line (B117 port: `nowPlayingLyric`).
+     *
+     * The system media surfaces cannot render a lyric list, so the line being sung replaces the
+     * title while it belongs to the presented track. Lyrics are resolved once per track identity —
+     * metadata first, then the repository — and cached with negative results, because a track
+     * without lyrics must not be re-fetched on every position tick.
+     */
+    private val lockScreenLyricsCache = mutableMapOf<String, Lyrics?>()
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val nowPlayingLyric: StateFlow<NowPlayingLyric?> =
+        localPlayer
+            .distinctUntilChangedBy { player ->
+                player?.queueInfo?.let { queue ->
+                    queue.id to queue.currentItem?.track?.let { it.uri ?: "${it.provider}:${it.itemId}" }
+                }
+            }
+            .flatMapLatest { player ->
+                flow {
+                    val queue = player?.queueInfo
+                    val track = queue?.currentItem?.track as? Track
+                    if (queue == null || track == null) {
+                        emit(null)
+                        return@flow
+                    }
+                    // Clear the previous track's line before a possibly suspended fetch.
+                    emit(NowPlayingLyric(track.itemId, null))
+                    val key = track.uri ?: "${track.provider}:${track.itemId}"
+                    val lyrics = track.lyrics ?: if (lockScreenLyricsCache.containsKey(key)) {
+                        lockScreenLyricsCache[key]
+                    } else {
+                        val found = mediaItemRepository.fetchTrackLyrics(track).getOrNull()
+                        currentCoroutineContext().ensureActive()
+                        if (lockScreenLyricsCache.size >= 64) {
+                            lockScreenLyricsCache.remove(lockScreenLyricsCache.keys.first())
+                        }
+                        lockScreenLyricsCache[key] = found
+                        found
+                    }
+                    val lines = (lyrics as? Lyrics.Synced)?.lines ?: return@flow
+                    positionTracker.observe(queue.id).collect { position ->
+                        emit(NowPlayingLyric(track.itemId, syncedLyricAt(lines, position)))
+                    }
+                }
+            }
+            .distinctUntilChanged()
+            .stateIn(this, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * Local system-media metadata; chapter presentation re-emits at boundaries

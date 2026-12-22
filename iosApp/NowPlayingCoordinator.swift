@@ -108,6 +108,7 @@ final class NowPlayingCoordinator {
     private var isObserving = false
     private var trackSubscription: Cancellable?
     private var transportSubscription: Cancellable?
+    private var lyricSubscription: Cancellable?
     private var modesSubscription: Cancellable?
 
     // MARK: - Track / artwork state
@@ -237,9 +238,22 @@ final class NowPlayingCoordinator {
         transportSubscription = KmpHelper.shared.observeNowPlayingTransport { [weak self] transport in
             self?.handleTransport(transport)
         }
+        lyricSubscription = KmpHelper.shared.observeNowPlayingLyric { [weak self] lyric in
+            self?.handleLyric(lyric)
+        }
         modesSubscription = KmpHelper.shared.observeNowPlayingModes { [weak self] modes in
             self?.handleModes(modes)
         }
+    }
+
+    // MARK: - Lyric handler
+
+    /// The line being sung replaces the title on the lock screen and in the Dynamic Island.
+    /// The store stamps it with the track identity and restores the original metadata when the
+    /// line is blank or belongs to a track that is no longer presented.
+    private func handleLyric(_ lyric: NowPlayingLyric?) {
+        dispatchPrecondition(condition: .onQueue(.main))
+        infoStore.setLyric(contentId: lyric?.mediaItemId, line: lyric?.line)
     }
 
     // MARK: - Track handler

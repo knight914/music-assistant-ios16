@@ -16,6 +16,7 @@ import io.music_assistant.client.carplay.CarPlayStrings
 import io.music_assistant.client.carplay.toCarPlayQueueRow
 import io.music_assistant.client.data.MainDataSource
 import io.music_assistant.client.data.NowPlayingLike
+import io.music_assistant.client.data.NowPlayingLyric
 import io.music_assistant.client.data.NowPlayingModes
 import io.music_assistant.client.data.NowPlayingTrack
 import io.music_assistant.client.data.NowPlayingTransport
@@ -291,6 +292,17 @@ object KmpHelper : KoinComponent {
     fun observeNowPlayingTransport(onChanged: (NowPlayingTransport?) -> Unit): Cancellable {
         val job = mainScope.launch {
             mainDataSource.nowPlayingTransport.collect { onChanged(it) }
+        }
+        return Cancellable { job.cancel() }
+    }
+
+    /**
+     * Subscribe to the line being sung now, identity-stamped with its track. The system
+     * media surfaces swap the title for it; a null line restores the metadata.
+     */
+    fun observeNowPlayingLyric(onChanged: (NowPlayingLyric?) -> Unit): Cancellable {
+        val job = mainScope.launch {
+            mainDataSource.nowPlayingLyric.collect { onChanged(it) }
         }
         return Cancellable { job.cancel() }
     }
