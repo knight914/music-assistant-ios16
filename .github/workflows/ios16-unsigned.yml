@@ -14,6 +14,7 @@ on:
       - feat/official-base-125-20261222
       - feat/official-base-126-20261222
       - feat/official-base-127-20261222
+      - feat/official-base-128-20261222
 
 permissions:
   contents: read
