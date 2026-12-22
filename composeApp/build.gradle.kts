@@ -44,7 +44,11 @@ kotlin {
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { iosTarget ->
-        iosTarget.binaries.framework {
+                iosTarget.compilations.getByName("main").cinterops.create("systemOutputVolume") {
+            definitionFile.set(project.file("src/nativeInterop/cinterop/systemOutputVolume.def"))
+            includeDirs(project.file("src/nativeInterop/cinterop"))
+        }
+iosTarget.binaries.framework {
             baseName = "ComposeApp"
             isStatic = true
             // Emit full ObjC/Swift declarations for the :client layer's types

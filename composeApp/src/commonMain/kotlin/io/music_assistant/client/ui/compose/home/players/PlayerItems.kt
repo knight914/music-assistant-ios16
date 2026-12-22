@@ -363,6 +363,7 @@ fun FullPlayerItem(
     navigateToItem: (AppMediaItem) -> Unit = {},
     // The chooser for a multi-artist track lives in the dialog host, outside the pager.
     onChooseArtist: () -> Unit = {},
+    volumeContent: @Composable () -> Unit = {},
 ) {
     val currentMedia = item.player.currentMedia
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -950,6 +951,7 @@ fun FullPlayerItem(
                 Spacer(Modifier.size(favoriteSlot))
             }
         }
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp)) { volumeContent() }
     }
 }
 

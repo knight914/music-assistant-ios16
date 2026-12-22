@@ -6,6 +6,7 @@ on:
     branches:
       - feat/official-base-118-20261222
       - feat/official-base-119-20261222
+      - feat/official-base-120-20261222
 
 permissions:
   contents: read

@@ -1035,6 +1035,7 @@ private fun ExpandedPlayerPage(
                                 onAudioChainClick = onAudioChainClick,
                                 onPlaybackSpeedClick = onPlaybackSpeedClick,
                                 onAmbientSoundClick = onAmbientSoundButton,
+                                volumeContent = { PlayerVolumeControls(player, colors, playerAction) },
                                 livePositionFlow = livePositionFlow,
                                 bufferedAheadSecFlow = bufferedAheadSecFlow,
                                 chapterProgressEnabled = chapterProgressEnabled,

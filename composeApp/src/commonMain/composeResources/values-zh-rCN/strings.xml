@@ -806,4 +806,11 @@
   <string name="volume_keys_no_volume_control">无法调整 %1$s 的音量</string>
   <string name="volume_keys_player_off">%1$s 已关闭</string>
   <string name="volume_keys_setting_off">音量键当前调整设备音量。要控制 %1$s，请在设置中开启“%2$s”。</string>
+  <string name="settings_credits_title">源码与鸣谢</string>
+  <string name="settings_credits_unofficial">非官方 iOS 16 个人构建，不由 Music Assistant 项目发布。</string>
+  <string name="settings_credits_upstream">上游应用：music-assistant/mobile-app —— 原作者与所有贡献者</string>
+  <string name="settings_credits_secondary_author">iOS 16 移植、简体中文与二次开发：knight914</string>
+  <string name="settings_credits_server">Music Assistant Server：music-assistant/server</string>
+  <string name="settings_credits_frameworks">基于 Kotlin Multiplatform 与 Compose Multiplatform；本机播放使用 Sendspin</string>
+  <string name="settings_credits_license">Apache License 2.0 · 保留原作者版权与许可证</string>
 </resources>

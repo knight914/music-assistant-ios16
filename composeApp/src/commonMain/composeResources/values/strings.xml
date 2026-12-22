@@ -807,4 +807,11 @@
   <string name="volume_keys_no_volume_control">The volume of %1$s cannot be changed</string>
   <string name="volume_keys_player_off">%1$s is off</string>
   <string name="volume_keys_setting_off">The volume buttons change the device volume. To control %1$s with them, turn on "%2$s" in Settings.</string>
+  <string name="settings_credits_title">Credits and source</string>
+  <string name="settings_credits_unofficial">Unofficial iOS 16 build for personal use, not published by the Music Assistant project.</string>
+  <string name="settings_credits_upstream">Upstream app: music-assistant/mobile-app — authors and contributors</string>
+  <string name="settings_credits_secondary_author">iOS 16 port, Simplified Chinese and second-round development: knight914</string>
+  <string name="settings_credits_server">Music Assistant Server: music-assistant/server</string>
+  <string name="settings_credits_frameworks">Built with Kotlin Multiplatform and Compose Multiplatform; Sendspin for local playback</string>
+  <string name="settings_credits_license">Apache License 2.0 · original copyright and license retained</string>
 </resources>
