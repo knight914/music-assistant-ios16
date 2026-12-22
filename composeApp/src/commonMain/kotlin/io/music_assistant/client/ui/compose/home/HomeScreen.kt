@@ -35,7 +35,9 @@ import io.music_assistant.client.data.model.client.IdProvider
 import io.music_assistant.client.data.model.client.RowsConfig
 import io.music_assistant.client.data.model.client.Shortcut
 import io.music_assistant.client.data.model.client.arrangeRows
+import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.items.AppMediaItem
+import io.music_assistant.client.ui.compose.item.ItemList
 import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.nav.ScreenState
 import io.music_assistant.client.ui.compose.ScreenSemantics
@@ -228,12 +230,20 @@ internal fun homeRowCandidates(
             }
             .distinctBy { it.folder.lazyListKey() }
             .map { row ->
+                val rowItems = row.resolvedItems.orEmpty()
                 HomeRow(
                     category = ItemCategory(
                         id = row.folder.discoverRowId,
                         title = row.folder.displayName.toDisplayString(),
                         subtitle = row.folder.subtitle?.toDisplayString(),
-                        items = row.resolvedItems.orEmpty(),
+                        items = rowItems,
+                        // The row's "View all" target. CategoryRow renders the header button only
+                        // when this is set, so a server row without it had no button at all.
+                        list = ItemList.RecommendationRow(
+                            provider = row.folder.provider,
+                            itemId = row.folder.itemId,
+                            mediaType = rowItems.firstOrNull()?.mediaType ?: MediaType.TRACK,
+                        ),
                         lazyListKey = row.folder.lazyListKey(),
                         tag = HomeScreenSemantics.rowTag(row.folder.itemId),
                     ),

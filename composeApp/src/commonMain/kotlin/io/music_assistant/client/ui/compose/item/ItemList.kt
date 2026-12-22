@@ -105,6 +105,21 @@ sealed interface ItemList {
         override val providerDomain: String = ServerMediaItem.LIBRARY_PROVIDER
         override val sortContext: SubItemContext get() = SubItemContext.ARTIST_AUDIOBOOKS
     }
+
+    /**
+     * One Discover row of the server, opened from that row's "View all" header button: the same
+     * row fetched whole. The server owns its contents and order, so the list exposes no client
+     * re-sorting — [SubItemContext.COLLECTION_ITEMS] offers the original order only.
+     */
+    @Serializable
+    data class RecommendationRow(
+        val provider: String,
+        val itemId: String,
+        override val mediaType: MediaType = MediaType.TRACK,
+    ) : ItemList {
+        override val providerDomain: String = provider
+        override val sortContext: SubItemContext get() = SubItemContext.COLLECTION_ITEMS
+    }
 }
 
 fun ItemList.toRequests(): List<Request> {
@@ -160,6 +175,10 @@ fun ItemList.toRequests(): List<Request> {
                 this.artistType.serverValue,
                 inLibraryOnly = true,
             ),
+        )
+
+        is ItemList.RecommendationRow -> listOf(
+            Request.Library.recommendationItems(this.provider, this.itemId),
         )
     }
 }
