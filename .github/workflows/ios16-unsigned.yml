@@ -8,6 +8,7 @@ on:
       - feat/official-base-119-20261222
       - feat/official-base-120-20261222
       - feat/official-base-121-20261222
+      - feat/official-base-122-20261222
 
 permissions:
   contents: read

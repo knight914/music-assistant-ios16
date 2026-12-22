@@ -173,6 +173,42 @@ final class NowPlayingCoordinator {
         ownsSessionLock.unlock()
     }
 
+    // MARK: - System playback state
+
+    /// The app's claim on the iOS Now Playing slot.
+    ///
+    /// `MPNowPlayingInfoCenter.nowPlayingInfo` alone does not claim it: Control Center,
+    /// the lock screen and the Dynamic Island follow an app whose audio session is active
+    /// — or, for playback this app only controls (casting to a speaker while the phone
+    /// stays silent), one that reports `.playing` here without owning the session. Local
+    /// playback gets the slot from `activatePlayback()`; remote playback has to get it
+    /// from the transport channel, which is why both funnel through this one writer.
+    private enum SystemPlaybackState: Equatable {
+        case playing
+        case paused
+        case stopped
+    }
+
+    private var publishedPlaybackState: SystemPlaybackState?
+
+    private func publishPlaybackState(_ state: SystemPlaybackState) {
+        // `activatePlayback()` runs on the audio thread, the channel handlers on
+        // main. The info center has exactly one writer, so the off-main callers
+        // hand their value over instead of writing directly.
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.publishPlaybackState(state) }
+            return
+        }
+        guard publishedPlaybackState != state else { return }
+        publishedPlaybackState = state
+        switch state {
+        case .playing: MPNowPlayingInfoCenter.default().playbackState = .playing
+        case .paused: MPNowPlayingInfoCenter.default().playbackState = .paused
+        case .stopped: MPNowPlayingInfoCenter.default().playbackState = .stopped
+        }
+        logInfo("Playback state published: \(state)")
+    }
+
     // MARK: - Logging
 
     private static let logTag = "NowPlayingCoordinator"
@@ -307,6 +343,7 @@ final class NowPlayingCoordinator {
 
     private func clearPresentation() {
         logInfo("Clearing Now Playing presentation")
+        publishPlaybackState(.stopped)
         currentTrackId = nil
         artworkWaitTrackId = nil
         supersedeArtworkLoad()
@@ -361,6 +398,10 @@ final class NowPlayingCoordinator {
         } else {
             infoStore.setTransport(elapsedSec: arrival.elapsedSec, rate: arrival.rate)
         }
+        // Remote players included: the transport decides whether this app owns the
+        // Now Playing slot, so casting from a silent phone still shows up in Control
+        // Center, on the lock screen and in the Dynamic Island.
+        publishPlaybackState(transport.isPlaying && arrival.rate > 0 ? .playing : .paused)
     }
 
     // MARK: - Modes handler
@@ -434,6 +475,10 @@ final class NowPlayingCoordinator {
             try session.setCategory(.playback, mode: mode, options: options)
             try session.setActive(true, options: .notifyOthersOnDeactivation)
             setOwnsActiveSession(true)
+            // Active session already makes this the Now Playing app; the explicit
+            // state keeps the transport writer from flipping it to `.paused` before
+            // the first anchor arrives.
+            publishPlaybackState(.playing)
             // Info level: fires only when playback (re)starts, and an absent
             // line here is the tell when iOS shows "Not Playing" despite
             // healthy info-center assignments.
