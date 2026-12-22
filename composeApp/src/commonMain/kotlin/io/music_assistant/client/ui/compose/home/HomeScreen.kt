@@ -60,6 +60,7 @@ import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.discover_edit_rows
 import musicassistantclient.composeapp.generated.resources.discover_save_rows
 import musicassistantclient.composeapp.generated.resources.discover_shortcuts
+import musicassistantclient.composeapp.generated.resources.liked_music
 import musicassistantclient.composeapp.generated.resources.library_error
 import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.refresh
@@ -87,8 +88,17 @@ fun HomeScreen(
     val recommendationsState = homeScreenState.recommendations
     val shortcutsState = homeScreenState.shortcuts
     val discoverRows = homeScreenState.discoverRows
-    val working = remember(recommendationsState, shortcutsState, discoverRows) {
-        getCategories(recommendationsState, shortcutsState, discoverRows)
+    val likedMusicState by homeScreenViewModel.likedMusic.collectAsStateWithLifecycle()
+    val working = remember(recommendationsState, shortcutsState, discoverRows, likedMusicState) {
+        val serverRows = getCategories(recommendationsState, shortcutsState, discoverRows)
+        // The client keeps the liked-music row itself: the server's recommendation list does not
+        // always carry it, and it is the collection the player's heart writes to.
+        val likedItems = likedMusicState.dataOrNull.orEmpty()
+        if (likedItems.isEmpty() && likedMusicState !is DataState.Loading) {
+            serverRows
+        } else {
+            listOf(likedMusicRow(likedItems, likedMusicState is DataState.Loading) to true) + serverRows
+        }
     }
 
     // Edit-mode working copy — isolated from external (real-time) updates while editing;
@@ -273,6 +283,28 @@ internal fun homeRowCandidates(
         emptyList()
     }
 }
+
+private const val LIKED_MUSIC_CATEGORY_ID = "liked_music"
+
+/** Cards the liked-music row shows before its "View all". */
+private const val LIKED_MUSIC_ROW_SIZE = 12
+
+/**
+ * The liked-music row: the same favorites collection the player's heart toggles. Its "View all"
+ * opens [ItemList.FavoriteTracks], so the row works even when the server sends no such row.
+ */
+private fun likedMusicRow(items: List<AppMediaItem>, loading: Boolean): HomeRow =
+    HomeRow(
+        category = ItemCategory(
+            id = LIKED_MUSIC_CATEGORY_ID,
+            title = Res.string.liked_music.toDisplayString(),
+            items = items.take(LIKED_MUSIC_ROW_SIZE),
+            list = ItemList.FavoriteTracks,
+            lazyListKey = LIKED_MUSIC_CATEGORY_ID,
+            tag = HomeScreenSemantics.rowTag(LIKED_MUSIC_CATEGORY_ID),
+        ),
+        loading = loading,
+    )
 
 private const val SHORTCUTS_CATEGORY_ID = "shortcuts"
 

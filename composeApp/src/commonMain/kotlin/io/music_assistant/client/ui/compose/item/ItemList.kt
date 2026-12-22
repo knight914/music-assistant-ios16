@@ -13,6 +13,8 @@ import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.ui.compose.item.artist.newestFirstByAlbumYear
 import kotlinx.serialization.Serializable
 
+private const val LIKED_TRACKS_PAGE_SIZE = 200
+
 @Serializable
 sealed interface ItemList {
     val mediaType: MediaType
@@ -107,6 +109,17 @@ sealed interface ItemList {
     }
 
     /**
+     * The user's liked tracks — the collection the heart in the player writes to. Rendered as its
+     * own Discover row too, so "View all" has a target even when the server sends no favorites row.
+     */
+    @Serializable
+    data object FavoriteTracks : ItemList {
+        override val mediaType: MediaType = MediaType.TRACK
+        override val providerDomain: String = ServerMediaItem.LIBRARY_PROVIDER
+        override val sortContext: SubItemContext get() = SubItemContext.PLAYLIST_ITEMS
+    }
+
+    /**
      * One Discover row of the server, opened from that row's "View all" header button: the same
      * row fetched whole. The server owns its contents and order, so the list exposes no client
      * re-sorting — [SubItemContext.COLLECTION_ITEMS] offers the original order only.
@@ -179,6 +192,10 @@ fun ItemList.toRequests(): List<Request> {
 
         is ItemList.RecommendationRow -> listOf(
             Request.Library.recommendationItems(this.provider, this.itemId),
+        )
+
+        is ItemList.FavoriteTracks -> listOf(
+            Request.Track.list(favorite = true, limit = LIKED_TRACKS_PAGE_SIZE),
         )
     }
 }

@@ -63,6 +63,7 @@
   <string name="action_transcript">文字稿</string>
   <string name="action_unfavorite">从收藏夹中移除</string>
   <string name="action_view_all">查看全部</string>
+  <string name="liked_music">我喜欢的音乐</string>
   <string name="add_by_url_name_label">名称</string>
   <string name="add_by_url_radio_title">通过网址添加电台</string>
   <string name="add_by_url_track_title">通过网址添加曲目</string>

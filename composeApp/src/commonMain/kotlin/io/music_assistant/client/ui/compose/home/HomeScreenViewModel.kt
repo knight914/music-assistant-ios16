@@ -102,6 +102,9 @@ internal fun List<PlayerData>.indexOfPlayer(id: String?): Int? =
     id?.let { indexOfFirst { it.playerId == id }.takeIf { it >= 0 } }
 
 @OptIn(FlowPreview::class)
+/** Cards shown in the liked-music row before its "View all". */
+private const val LIKED_MUSIC_PREVIEW_SIZE = 12
+
 class HomeScreenViewModel(
     private val apiClient: ServiceClient,
     private val dataSource: MainDataSource,
@@ -120,6 +123,14 @@ class HomeScreenViewModel(
      * subtitle can show the sung line before the sheet is ever opened, and the sheet's offset
      * moves both.
      */
+    /**
+     * The liked tracks as their own Discover row: the same collection the player's heart writes
+     * to. The server's recommendation rows do not always include it (MA 2.10.8 does not), so the
+     * client keeps this row itself, exactly as B117 did.
+     */
+    private val _likedMusic = MutableStateFlow<DataState<List<AppMediaItem>>>(DataState.Loading())
+    val likedMusic: StateFlow<DataState<List<AppMediaItem>>> = _likedMusic.asStateFlow()
+
     val playerLyrics = io.music_assistant.client.ui.compose.home.players.PlayerLyricsState(
         viewModelScope,
         mediaItemRepository::fetchTrackLyrics,
@@ -443,8 +454,24 @@ class HomeScreenViewModel(
 
         loadDataJob = viewModelScope.launch {
             launch { loadShortcuts() }
+            launch { loadLikedMusic() }
             loadRecommendations()
         }
+    }
+
+    /** First page of liked tracks; the row's "View all" pages the whole collection separately. */
+    private suspend fun loadLikedMusic() {
+        val result = mediaItemRepository.fetchMediaItems(
+            Request.Track.list(favorite = true, limit = LIKED_MUSIC_PREVIEW_SIZE),
+        )
+        result.fold(
+            onSuccess = { items -> _likedMusic.value = DataState.Data(items) },
+            onFailure = { error ->
+                if (error is CancellationException) throw error
+                Logger.w("Failed loading liked tracks: $error")
+                _likedMusic.value = DataState.Error()
+            },
+        )
     }
 
     private suspend fun loadRecommendations() {
