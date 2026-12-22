@@ -10,6 +10,7 @@ on:
       - feat/official-base-121-20261222
       - feat/official-base-122-20261222
       - feat/official-base-123-20261222
+      - feat/official-base-124-20261222
 
 permissions:
   contents: read

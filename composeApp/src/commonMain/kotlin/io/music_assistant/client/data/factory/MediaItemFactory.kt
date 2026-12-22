@@ -25,6 +25,9 @@ import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.SoundEffect
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.server.SearchResult
+import io.music_assistant.client.utils.localizedProviderTitle
+import io.music_assistant.client.utils.localizedProviderSubtitle
+import io.music_assistant.client.utils.platformLocale
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.data.model.server.ServerMediaItemChapter
 import io.music_assistant.client.data.model.server.ServerMediaItemImage
@@ -42,6 +45,16 @@ class MediaItemFactory(
     private val apiClient: ServiceClient,
 ) {
     fun create(server: ServerMediaItem): AppMediaItem? = with(server) {
+        // Provider-owned names arrive in the provider's language; the client owns the Chinese
+        // wording for the rows and reserved playlists it renders itself. Songs, artists, albums
+        // and user playlists pass through untouched.
+        val name = localizedProviderTitle(
+            name = server.name,
+            mediaType = mediaType,
+            locale = platformLocale(),
+            provider = provider,
+            itemId = itemId,
+        )
         when (MediaType.fromServer(mediaType)) {
             MediaType.ARTIST -> Artist(
                 itemId = itemId,
@@ -120,7 +133,12 @@ class MediaItemFactory(
                 items = items?.let { createList(it) },
                 path = path,
                 isPlayable = isPlayable == true,
-                subtitle = subtitle?.takeIf { it.isNotBlank() },
+                subtitle = localizedProviderSubtitle(
+                    subtitle = subtitle?.takeIf { it.isNotBlank() },
+                    provider = provider,
+                    itemId = itemId,
+                    locale = platformLocale(),
+                ),
                 enabledByDefault = enabledByDefault != false,
             )
 
