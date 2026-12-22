@@ -115,6 +115,16 @@ class HomeScreenViewModel(
     private val bookmarkRepository: BookmarkRepository,
     private val playLinkRunner: PlayLinkRunner,
 ) : ViewModel() {
+    /**
+     * Lyric cache shared by the compact player's line and the lyrics sheet (B117 port): the
+     * subtitle can show the sung line before the sheet is ever opened, and the sheet's offset
+     * moves both.
+     */
+    val playerLyrics = io.music_assistant.client.ui.compose.home.players.PlayerLyricsState(
+        viewModelScope,
+        mediaItemRepository::fetchTrackLyrics,
+    )
+
     private val jobs = mutableListOf<Job>()
     private var loadDataJob: Job? = null
     private var localHomeRowsMigration: Job? = null

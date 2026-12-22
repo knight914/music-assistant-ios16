@@ -597,6 +597,12 @@ fun PlayersPager(
                             }
                         }
                         if (!expanded) {
+                            // B117's lyric state: fetch once per track identity, then the line
+                            // follows the queue clock (and the sheet's offset).
+                            val compactLyricEntry = rememberPlayerLyrics(
+                                player.queueInfo?.currentItem?.track as? Track,
+                                homeScreenViewModel.playerLyrics,
+                            )
                             CollapsedPlayerPage(
                                 isWideScreen = isWideScreen,
                                 belowPagerIndicator = showsPagerIndicator,
@@ -609,10 +615,10 @@ fun PlayersPager(
                                 chapterProgressEnabled = chapterProgressEnabled,
                                 livePositionFlow = livePositionFlow,
                                 playsDeviceAudio = deviceAudio.target?.playerId == playerId,
-                                lyricLine = rememberMiniLyric(
-                                    track = player.queueInfo?.currentItem?.track as? Track,
+                                lyricLine = compactLyric(
+                                    lyrics = compactLyricEntry.lyrics,
                                     positionSec = livePositionObserved,
-                                    homeScreenViewModel = homeScreenViewModel,
+                                    offsetMs = compactLyricEntry.offsetMs,
                                 ),
                                 onLyricsClick = {
                                     player.queueInfo?.currentItem?.track?.itemId?.let { itemId ->
@@ -1061,126 +1067,6 @@ private fun ExpandedPlayerPage(
                                 navigateToItem = navigateAndClose,
                                 onChooseArtist = onChooseArtist,
                             )
-                        }
-                    }
-
-                    // Fixed-height shell keeps album art space consistent whether
-                    // the volume control is shown for this player.
-                    Box(modifier = Modifier.fillMaxWidth().height(36.dp)) {
-                        if (player.player.isVolumeSliderAccessible && player.player.currentVolume != null) {
-                            var currentVolume by remember(player.player.currentVolume) {
-                                mutableStateOf(player.player.currentVolume)
-                            }
-                            val controlTint = colors.controlTint
-                            val volumeSliderColors = SliderDefaults.colors().copy(
-                                thumbColor = controlTint,
-                                activeTrackColor = controlTint,
-                                inactiveTrackColor = controlTint.inactive(),
-                            )
-                            val isGroupBound = player.usesGroupVolume
-                            val isGroupForGesture by rememberUpdatedState(isGroupBound)
-                            Row(
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .alphaOn(player.player.canMute)
-                                        .clickable(enabled = player.player.canMute) {
-                                            playerAction(
-                                                player,
-                                                if (!player.usesGroupVolume) {
-                                                    PlayerAction.ToggleMute(player.player.currentMuteState)
-                                                } else {
-                                                    PlayerAction.GroupToggleMute(player.player.currentMuteState)
-                                                },
-                                            )
-                                        },
-                                    imageVector = if (player.player.currentMuteState) {
-                                        VolumeMutedIcon
-                                    } else {
-                                        VolumeIcon
-                                    },
-                                    contentDescription = if (player.player.currentMuteState) {
-                                        stringResource(
-                                            Res.string.cd_unmute,
-                                        )
-                                    } else {
-                                        stringResource(Res.string.cd_mute)
-                                    },
-                                    tint = controlTint,
-                                )
-                                VolumeSliderBox(
-                                    modifier = Modifier.weight(1f),
-                                    hintColor = controlTint,
-                                    hintIconColor = MaterialTheme.colorScheme.background,
-                                    volume = { currentVolume },
-                                    onStepDown = {
-                                        playerAction(
-                                            player,
-                                            if (isGroupForGesture) {
-                                                PlayerAction.GroupVolumeDown
-                                            } else {
-                                                PlayerAction.VolumeDown
-                                            },
-                                        )
-                                    },
-                                    onStepUp = {
-                                        playerAction(
-                                            player,
-                                            if (isGroupForGesture) {
-                                                PlayerAction.GroupVolumeUp
-                                            } else {
-                                                PlayerAction.VolumeUp
-                                            },
-                                        )
-                                    },
-                                ) {
-                                    Slider(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        value = currentVolume,
-                                        valueRange = 0f..100f,
-                                        onValueChange = {
-                                            currentVolume = it
-                                        },
-                                        onValueChangeFinished = {
-                                            playerAction(
-                                                player,
-                                                if (!player.usesGroupVolume) {
-                                                    PlayerAction.VolumeSet(currentVolume.toDouble())
-                                                } else {
-                                                    PlayerAction.GroupVolumeSet(currentVolume.toDouble())
-                                                },
-                                            )
-                                        },
-                                        thumb = {
-                                            SliderDefaults.Thumb(
-                                                interactionSource = remember { MutableInteractionSource() },
-                                                thumbSize = DpSize(16.dp, 16.dp),
-                                                colors = volumeSliderColors,
-                                            )
-                                        },
-                                        track = { sliderState ->
-                                            SliderDefaults.Track(
-                                                sliderState = sliderState,
-                                                colors = volumeSliderColors,
-                                                thumbTrackGapSize = 0.dp,
-                                                trackInsideCornerSize = 0.dp,
-                                                drawStopIndicator = null,
-                                                // Square inside corners leave 0 % and 100 % with a square end.
-                                                modifier = Modifier.height(4.dp).clip(CircleShape),
-                                            )
-                                        },
-                                    )
-                                }
-                                VolumeValue(
-                                    volume = currentVolume.roundToInt(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = controlTint,
-                                )
-                            }
                         }
                     }
 
