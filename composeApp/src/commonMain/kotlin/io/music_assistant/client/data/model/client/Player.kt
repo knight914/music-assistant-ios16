@@ -125,8 +125,21 @@ data class Player(
 
     val providerType = provider.substringBefore("--")
 
-    val currentVolume = if (groupMembers?.isNotEmpty() == true) groupVolume else volumeLevel
-    val currentMuteState = if (groupMembers?.isNotEmpty() == true) groupVolumeMuted else volumeMuted
+    /**
+     * The volume commands of this player target its group: a group player, or a member of one.
+     * Both volume rows in the player UI and the hardware volume keys branch on this.
+     */
+    val usesGroupVolume: Boolean get() = isGroup || groupMembers?.isNotEmpty() == true
+
+    val currentVolume = if (usesGroupVolume) groupVolume else volumeLevel
+    val currentMuteState = if (usesGroupVolume) groupVolumeMuted else volumeMuted
+
+    /**
+     * The server offers volume control and the player is not powered off. A missing level means
+     * unknown, not unsupported: the UI still offers the +/- steps.
+     */
+    val canControlVolume: Boolean
+        get() = (isGroup || canSetVolume) && volumeControl != "none" && !isPoweredOff
 
     val isVolumeSliderAccessible = (isGroup || canSetVolume) && currentVolume != null && !isPoweredOff
 
