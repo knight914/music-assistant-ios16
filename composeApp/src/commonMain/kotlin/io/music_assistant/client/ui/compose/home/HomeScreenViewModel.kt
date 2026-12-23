@@ -491,13 +491,15 @@ class HomeScreenViewModel(
             val scope = this
             mappings.map { item ->
                 scope.async {
+                    // `music/item_by_uri` answers a single item, so it must be read with the
+                    // single-item parser; the list parser would treat it as a failure.
                     val uri = item.uri ?: return@async item
-                    mediaItemRepository.fetchMediaItems(
+                    mediaItemRepository.fetchMediaItem(
                         Request(
                             command = APICommands.MUSIC_ITEM_BY_URI,
                             args = buildJsonObject { put("uri", JsonPrimitive(uri)) },
                         ),
-                    ).getOrNull()?.firstOrNull() ?: item
+                    ).getOrNull() ?: item
                 }
             }.map { it.await() }
         }

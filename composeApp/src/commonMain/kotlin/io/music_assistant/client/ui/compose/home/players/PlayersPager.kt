@@ -69,6 +69,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -560,6 +561,7 @@ fun PlayersPager(
                 val colors by playerColors.getValue(player)
 
                 Box(modifier = Modifier.wrapContentHeight()) {
+                    val dither = rememberGradientDither()
                     Column(
                         Modifier
                             .background(
@@ -569,7 +571,12 @@ fun PlayersPager(
                                         colors.dominant.inactive(),
                                     ),
                                 ),
-                            ),
+                            )
+                            // Breaks up the 8-bit steps a full-height gradient shows, which is
+                            // most visible in dark mode.
+                            .drawBehind {
+                                drawRect(brush = dither, alpha = 0.02f)
+                            },
                     ) {
                         // Memoized per queue id so the same Flow instance survives
                         // recomposition — otherwise collectAsStateWithLifecycle would
