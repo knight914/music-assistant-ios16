@@ -300,54 +300,69 @@ private fun PlaybackHistoryPage(
         contentPadding = contentPadding,
     ) {
         items(items, key = { "${it.provider}/${it.itemId}" }) { item ->
-            // Same visual grammar as the queue rows: thumb, title, artist, current highlight.
+            // The queue row's exact visual grammar: 40dp thumb, play mark, bold current title,
+            // 0.7-alpha subtitle. No drag handle — history has no order to move.
             var menuOpen by remember { mutableStateOf(false) }
-            val artist = item.subtitle?.takeIf { it.isNotBlank() }
-                ?: (item as? Track)?.artists?.joinToString(" · ") { it.displayName }?.takeIf { it.isNotBlank() }
             val isCurrent = item.itemId == currentMediaId
+            val placeholder = rememberPlaceholderPainter(
+                backgroundColor = MaterialTheme.colorScheme.background,
+                iconColor = MaterialTheme.colorScheme.secondary,
+                icon = TrackIcon,
+            )
             Box {
                 Row(
                     modifier = Modifier
+                        .padding(vertical = 1.dp)
                         .fillMaxWidth()
+                        .clip(shape = RoundedCornerShape(8.dp))
                         .combinedClickable(
                             enabled = onPlay != null,
                             onClick = { onPlay?.invoke(item, QueueOption.REPLACE) },
                             onLongClick = { menuOpen = true },
                         )
-                        .padding(vertical = 6.dp),
+                        .padding(horizontal = 12.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.Start,
                 ) {
                     AsyncImage(
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(size = 4.dp)),
+                        placeholder = placeholder,
+                        fallback = placeholder,
                         model = rememberArtworkRequest(item.image(ImageType.THUMB)?.url),
                         contentDescription = null,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
                         contentScale = ContentScale.Crop,
                     )
-                    Column(modifier = Modifier.weight(1f)) {
+                    if (isCurrent) {
+                        Icon(
+                            modifier = Modifier.padding(end = 8.dp).size(12.dp),
+                            imageVector = PlayIcon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f).wrapContentHeight(),
+                    ) {
                         Text(
-                            text = item.name,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = if (isCurrent) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            text = item.displayName,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.secondary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                         )
-                        artist?.let { line ->
-                            Text(
-                                text = line,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        Text(
+                            modifier = Modifier.fillMaxWidth().alpha(0.7f),
+                            text = item.localizedSubtitle() ?: stringResource(Res.string.item_subtitle_unknown),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.secondary,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
