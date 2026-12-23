@@ -21,19 +21,32 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Build debug APK
+      - name: Prepare debug keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Build self-signed release APK (arm64, minified)
         shell: bash
         run: |
           set -euo pipefail
           chmod +x gradlew
-          ./gradlew :androidApp:assembleDebug --no-daemon --stacktrace
+          ./gradlew :androidApp:assembleSelfSignedRelease --no-daemon --stacktrace
 
       - name: Collect APK
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/apk"
-          cp androidApp/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/apk/"
+          cp androidApp/build/outputs/apk/selfSignedRelease/*.apk "$RUNNER_TEMP/apk/" 2>/dev/null || \
+            find androidApp/build/outputs/apk -name "*.apk" -exec cp {} "$RUNNER_TEMP/apk/" \;
           ls -lh "$RUNNER_TEMP/apk"
 
       - uses: actions/upload-artifact@v4
