@@ -12,6 +12,9 @@ import io.music_assistant.client.data.model.server.ProviderMapping
 import io.music_assistant.client.data.model.server.ServerMediaItem
 import io.music_assistant.client.ui.compose.item.artist.newestFirstByAlbumYear
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonArray
 
 private const val LIKED_TRACKS_PAGE_SIZE = 200
 
@@ -109,6 +112,17 @@ sealed interface ItemList {
     }
 
     /**
+     * The server's playlog — the same list B117 showed in its playback-history sheet, here as a
+     * list screen so it can be browsed, filtered and multi-selected like every other list.
+     */
+    @Serializable
+    data object PlaybackHistory : ItemList {
+        override val mediaType: MediaType = MediaType.TRACK
+        override val providerDomain: String = ServerMediaItem.LIBRARY_PROVIDER
+        override val sortContext: SubItemContext get() = SubItemContext.PLAYLIST_ITEMS
+    }
+
+    /**
      * The user's liked tracks — the collection the heart in the player writes to. Rendered as its
      * own Discover row too, so "View all" has a target even when the server sends no favorites row.
      */
@@ -196,6 +210,14 @@ fun ItemList.toRequests(): List<Request> {
 
         is ItemList.FavoriteTracks -> listOf(
             Request.Track.list(favorite = true, limit = LIKED_TRACKS_PAGE_SIZE),
+        )
+
+        is ItemList.PlaybackHistory -> listOf(
+            Request("music/recently_played_items", buildJsonObject {
+                put("limit", JsonPrimitive(LIKED_TRACKS_PAGE_SIZE))
+                put("media_types", JsonArray(listOf(JsonPrimitive("track"))))
+                put("fully_played_only", JsonPrimitive(false))
+            }),
         )
     }
 }

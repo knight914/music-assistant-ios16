@@ -61,6 +61,7 @@ import musicassistantclient.composeapp.generated.resources.discover_edit_rows
 import musicassistantclient.composeapp.generated.resources.discover_save_rows
 import musicassistantclient.composeapp.generated.resources.discover_shortcuts
 import musicassistantclient.composeapp.generated.resources.liked_music
+import musicassistantclient.composeapp.generated.resources.playback_history
 import musicassistantclient.composeapp.generated.resources.library_error
 import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.refresh
@@ -89,16 +90,28 @@ fun HomeScreen(
     val shortcutsState = homeScreenState.shortcuts
     val discoverRows = homeScreenState.discoverRows
     val likedMusicState by homeScreenViewModel.likedMusic.collectAsStateWithLifecycle()
-    val working = remember(recommendationsState, shortcutsState, discoverRows, likedMusicState) {
+    val playbackHistoryState by homeScreenViewModel.playbackHistory.collectAsStateWithLifecycle()
+    val working = remember(
+        recommendationsState,
+        shortcutsState,
+        discoverRows,
+        likedMusicState,
+        playbackHistoryState,
+    ) {
         val serverRows = getCategories(recommendationsState, shortcutsState, discoverRows)
-        // The client keeps the liked-music row itself: the server's recommendation list does not
-        // always carry it, and it is the collection the player's heart writes to.
-        val likedItems = likedMusicState.dataOrNull.orEmpty()
-        if (likedItems.isEmpty() && likedMusicState !is DataState.Loading) {
-            serverRows
-        } else {
-            listOf(likedMusicRow(likedItems, likedMusicState is DataState.Loading) to true) + serverRows
+        // Two rows are the client's own: the server's recommendation list does not always carry
+        // the favorites row, and B117's playback history was a sheet rather than a row at all.
+        val clientRows = buildList {
+            val likedItems = likedMusicState.dataOrNull.orEmpty()
+            if (likedItems.isNotEmpty() || likedMusicState is DataState.Loading) {
+                add(likedMusicRow(likedItems, likedMusicState is DataState.Loading) to true)
+            }
+            val historyItems = playbackHistoryState.dataOrNull.orEmpty()
+            if (historyItems.isNotEmpty() || playbackHistoryState is DataState.Loading) {
+                add(playbackHistoryRow(historyItems, playbackHistoryState is DataState.Loading) to true)
+            }
         }
+        clientRows + serverRows
     }
 
     // Edit-mode working copy — isolated from external (real-time) updates while editing;
@@ -283,6 +296,28 @@ internal fun homeRowCandidates(
         emptyList()
     }
 }
+
+private const val PLAYBACK_HISTORY_CATEGORY_ID = "playback_history"
+
+/** Cards the playback-history row shows before its "View all". */
+private const val PLAYBACK_HISTORY_ROW_SIZE = 12
+
+/**
+ * The server playlog as a row: what B117 offered as a bottom sheet in the player, here browsable
+ * like any other row, with "View all" opening the full history screen.
+ */
+private fun playbackHistoryRow(items: List<AppMediaItem>, loading: Boolean): HomeRow =
+    HomeRow(
+        category = ItemCategory(
+            id = PLAYBACK_HISTORY_CATEGORY_ID,
+            title = Res.string.playback_history.toDisplayString(),
+            items = items.take(PLAYBACK_HISTORY_ROW_SIZE),
+            list = ItemList.PlaybackHistory,
+            lazyListKey = PLAYBACK_HISTORY_CATEGORY_ID,
+            tag = HomeScreenSemantics.rowTag(PLAYBACK_HISTORY_CATEGORY_ID),
+        ),
+        loading = loading,
+    )
 
 private const val LIKED_MUSIC_CATEGORY_ID = "liked_music"
 

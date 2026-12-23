@@ -1433,6 +1433,9 @@ private fun CollapsedPlayerPage(
         sendSpinState = sendspinState,
         chapterProgressEnabled = chapterProgressEnabled,
         livePositionFlow = livePositionFlow,
+        // The line being sung replaces the chapter/media subtitle; the row opens the sheet.
+        lyricLine = lyricLine,
+        onLyricsClick = onLyricsClick,
         transportOnBar = verticalBarArea != null,
         // The wide row has grouping in its player chip; the vertical bar keeps Play and Next.
         onGroup = onGroup.takeIf { verticalBarArea == null },

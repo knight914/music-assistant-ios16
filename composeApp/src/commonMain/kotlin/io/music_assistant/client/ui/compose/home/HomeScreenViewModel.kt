@@ -88,6 +88,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlin.math.floor
 import kotlin.time.Duration.Companion.seconds
@@ -104,6 +105,9 @@ internal fun List<PlayerData>.indexOfPlayer(id: String?): Int? =
 @OptIn(FlowPreview::class)
 /** Cards shown in the liked-music row before its "View all". */
 private const val LIKED_MUSIC_PREVIEW_SIZE = 12
+
+/** Cards shown in the playback-history row before its "View all". */
+private const val HISTORY_PREVIEW_SIZE = 12
 
 class HomeScreenViewModel(
     private val apiClient: ServiceClient,
@@ -128,6 +132,10 @@ class HomeScreenViewModel(
      * to. The server's recommendation rows do not always include it (MA 2.10.8 does not), so the
      * client keeps this row itself, exactly as B117 did.
      */
+    /** Recent tracks from the server playlog, shown as their own row (B117's history, as a row). */
+    private val _playbackHistory = MutableStateFlow<DataState<List<AppMediaItem>>>(DataState.Loading())
+    val playbackHistory: StateFlow<DataState<List<AppMediaItem>>> = _playbackHistory.asStateFlow()
+
     private val _likedMusic = MutableStateFlow<DataState<List<AppMediaItem>>>(DataState.Loading())
     val likedMusic: StateFlow<DataState<List<AppMediaItem>>> = _likedMusic.asStateFlow()
 
@@ -455,8 +463,28 @@ class HomeScreenViewModel(
         loadDataJob = viewModelScope.launch {
             launch { loadShortcuts() }
             launch { loadLikedMusic() }
+            launch { loadPlaybackHistory() }
             loadRecommendations()
         }
+    }
+
+    /** First page of the server playlog; the row's "View all" opens the same list, as a screen. */
+    private suspend fun loadPlaybackHistory() {
+        val result = mediaItemRepository.fetchMediaItems(
+            Request("music/recently_played_items", buildJsonObject {
+                put("limit", JsonPrimitive(HISTORY_PREVIEW_SIZE))
+                put("media_types", JsonArray(listOf(JsonPrimitive("track"))))
+                put("fully_played_only", JsonPrimitive(false))
+            }),
+        )
+        result.fold(
+            onSuccess = { items -> _playbackHistory.value = DataState.Data(items) },
+            onFailure = { error ->
+                if (error is CancellationException) throw error
+                Logger.w("Failed loading playback history: $error")
+                _playbackHistory.value = DataState.Error()
+            },
+        )
     }
 
     /** First page of liked tracks; the row's "View all" pages the whole collection separately. */
