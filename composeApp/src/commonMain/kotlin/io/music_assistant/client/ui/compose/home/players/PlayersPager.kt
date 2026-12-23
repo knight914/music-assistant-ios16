@@ -623,11 +623,9 @@ fun PlayersPager(
                                     positionSec = livePositionObserved,
                                     offsetMs = compactLyricEntry.offsetMs,
                                 ),
-                                onLyricsClick = {
-                                    player.queueInfo?.currentItem?.track?.itemId?.let { itemId ->
-                                        dialogRequest = PlayerDialogRequest.Lyrics(playerId, itemId)
-                                    }
-                                },
+                                // No lyric click here: the compact row's tap belongs to the player
+                                // (open it), the line itself is display-only.
+                                onLyricsClick = null,
                             )
                         } else {
                             ExpandedPlayerPage(

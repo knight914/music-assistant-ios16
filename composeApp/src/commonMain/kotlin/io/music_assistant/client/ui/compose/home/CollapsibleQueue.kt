@@ -292,26 +292,40 @@ private fun PlaybackHistoryPage(
         contentPadding = contentPadding,
     ) {
         items(items, key = { "${it.provider}/${it.itemId}" }) { item ->
-            Column(
+            // Same visual grammar as the queue rows: thumb, title, artist.
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = onPlay != null) { onPlay?.invoke(item) }
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                AsyncImage(
+                    model = rememberArtworkRequest(item.image(ImageType.THUMB)?.url),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentScale = ContentScale.Crop,
                 )
-                item.subtitle?.takeIf { it.isNotBlank() }?.let { subtitle ->
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = item.name,
+                        style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    item.subtitle?.takeIf { it.isNotBlank() }?.let { subtitle ->
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
