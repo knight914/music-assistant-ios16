@@ -488,8 +488,9 @@ class HomeScreenViewModel(
             return
         }
         val resolved = kotlinx.coroutines.coroutineScope {
+            val scope = this
             mappings.map { item ->
-                kotlinx.coroutines.async {
+                scope.async {
                     val uri = item.uri ?: return@async item
                     mediaItemRepository.fetchMediaItems(
                         Request(
