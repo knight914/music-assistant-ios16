@@ -16,6 +16,7 @@ on:
       - feat/official-base-127-20261222
       - feat/official-base-128-20261222
       - feat/official-base-129-20261222
+      - feat/official-base-130-20261222
 
 permissions:
   contents: read
@@ -29,7 +30,7 @@ jobs:
     # Deliberately not gated on `tests`: the simulator XCTest suite is flaky on this repo and a
     # green artifact must not depend on it. xcodebuild compiles the same Kotlin sources, so a
     # real Kotlin/Swift break still fails here.
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
