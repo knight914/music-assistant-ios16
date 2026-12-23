@@ -76,6 +76,7 @@ import io.music_assistant.client.data.model.client.activeItemId
 import io.music_assistant.client.data.model.client.autoplayState
 import io.music_assistant.client.data.model.client.chapterListRows
 import io.music_assistant.client.data.model.client.chaptersFitBookmarks
+import io.music_assistant.client.data.model.client.QueueOption
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.PlayableItem
 import io.music_assistant.client.data.model.client.items.Track
@@ -111,6 +112,9 @@ import musicassistantclient.composeapp.generated.resources.queue_cannot_play
 import musicassistantclient.composeapp.generated.resources.queue_empty
 import musicassistantclient.composeapp.generated.resources.queue_ended
 import musicassistantclient.composeapp.generated.resources.queue_error
+import musicassistantclient.composeapp.generated.resources.action_play_now
+import musicassistantclient.composeapp.generated.resources.action_play_next
+import musicassistantclient.composeapp.generated.resources.action_add_to_queue
 import musicassistantclient.composeapp.generated.resources.playback_history
 import musicassistantclient.composeapp.generated.resources.history_loading
 import musicassistantclient.composeapp.generated.resources.history_unavailable
@@ -163,7 +167,7 @@ fun CollapsibleQueue(
     onOpenItem: (AppMediaItem) -> Unit = {},
     /** The server playlog: the second page of the expanded panel; null keeps the single queue. */
     history: DataState<List<AppMediaItem>>? = null,
-    onPlayHistory: ((AppMediaItem) -> Unit)? = null,
+    onPlayHistory: ((AppMediaItem, QueueOption) -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
@@ -234,6 +238,7 @@ fun CollapsibleQueue(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     state = history,
                     contentPadding = contentPadding,
+                    currentMediaId = (queue as? DataState.Data)?.data?.info?.currentItem?.track?.itemId,
                     onPlay = onPlayHistory,
                 )
             } else {
@@ -260,15 +265,18 @@ fun CollapsibleQueue(
 }
 
 /**
- * The playlog page of the queue panel: newest first, tap to play now. Rows carry no menus — the
- * full history screen (Discover row "View all") is where queueing and multi-select live.
+ * The playlog page of the queue panel: newest first. A tap plays now, a long press offers play
+ * next / add to queue — the same gestures the queue rows answer to.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PlaybackHistoryPage(
     modifier: Modifier = Modifier,
     state: DataState<List<AppMediaItem>>,
     contentPadding: PaddingValues,
-    onPlay: ((AppMediaItem) -> Unit)?,
+    /** The media id the queue currently plays, highlighted like the queue rows highlight it. */
+    currentMediaId: String? = null,
+    onPlay: ((AppMediaItem, QueueOption) -> Unit)?,
 ) {
     val items = state.dataOrNull.orEmpty()
     val message: String? = when {
@@ -292,40 +300,78 @@ private fun PlaybackHistoryPage(
         contentPadding = contentPadding,
     ) {
         items(items, key = { "${it.provider}/${it.itemId}" }) { item ->
-            // Same visual grammar as the queue rows: thumb, title, artist.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = onPlay != null) { onPlay?.invoke(item) }
-                    .padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                AsyncImage(
-                    model = rememberArtworkRequest(item.image(ImageType.THUMB)?.url),
-                    contentDescription = null,
+            // Same visual grammar as the queue rows: thumb, title, artist, current highlight.
+            var menuOpen by remember { mutableStateOf(false) }
+            val artist = item.subtitle?.takeIf { it.isNotBlank() }
+                ?: (item as? Track)?.artists?.joinToString(" · ") { it.displayName }?.takeIf { it.isNotBlank() }
+            val isCurrent = item.itemId == currentMediaId
+            Box {
+                Row(
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentScale = ContentScale.Crop,
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.name,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        .fillMaxWidth()
+                        .combinedClickable(
+                            enabled = onPlay != null,
+                            onClick = { onPlay?.invoke(item, QueueOption.REPLACE) },
+                            onLongClick = { menuOpen = true },
+                        )
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    AsyncImage(
+                        model = rememberArtworkRequest(item.image(ImageType.THUMB)?.url),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentScale = ContentScale.Crop,
                     )
-                    item.subtitle?.takeIf { it.isNotBlank() }?.let { subtitle ->
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = item.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (isCurrent) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        artist?.let { line ->
+                            Text(
+                                text = line,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.action_play_now)) },
+                        onClick = {
+                            menuOpen = false
+                            onPlay?.invoke(item, QueueOption.REPLACE)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.action_play_next)) },
+                        onClick = {
+                            menuOpen = false
+                            onPlay?.invoke(item, QueueOption.NEXT)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.action_add_to_queue)) },
+                        onClick = {
+                            menuOpen = false
+                            onPlay?.invoke(item, QueueOption.ADD)
+                        },
+                    )
                 }
             }
         }

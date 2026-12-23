@@ -630,12 +630,8 @@ fun PlayersPager(
                         } else {
                             ExpandedPlayerPage(
                                 playbackHistory = playbackHistoryState,
-                                onPlayHistoryItem = { item ->
-                                    homeScreenViewModel.playOnQueue(
-                                        playerId,
-                                        item,
-                                        PlayMode(QueueOption.REPLACE),
-                                    )
+                                onPlayHistoryItem = { item, option ->
+                                    homeScreenViewModel.playOnQueue(playerId, item, PlayMode(option))
                                 },
                                 player = player,
                                 colors = colors,
@@ -832,7 +828,7 @@ private fun ExpandedPlayerPage(
     onChapterProgressChange: (Boolean) -> Unit = {},
     /** The server playlog, shown as the queue panel's second page. */
     playbackHistory: DataState<List<AppMediaItem>> = DataState.Loading(),
-    onPlayHistoryItem: (AppMediaItem) -> Unit = {},
+    onPlayHistoryItem: (AppMediaItem, QueueOption) -> Unit = { _, _ -> },
     timelineEndLabel: TimelineEndLabel = TimelineEndLabel.DURATION,
     onTimelineEndLabelChange: (TimelineEndLabel) -> Unit = {},
     waveform: List<Float>? = null,
