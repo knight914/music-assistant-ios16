@@ -19,6 +19,7 @@ on:
       - feat/official-base-130-20261222
       - feat/official-base-131-20261222
       - feat/official-base-132-20261222
+      - feat/official-base-133-20261222
 
 permissions:
   contents: read

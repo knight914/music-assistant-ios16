@@ -631,6 +631,14 @@ fun PlayersPager(
                             )
                         } else {
                             ExpandedPlayerPage(
+                                playbackHistory = playbackHistoryState,
+                                onPlayHistoryItem = { item ->
+                                    homeScreenViewModel.playOnQueue(
+                                        playerId,
+                                        item,
+                                        PlayMode(QueueOption.REPLACE),
+                                    )
+                                },
                                 player = player,
                                 colors = colors,
                                 onSelectPlayer = onSelectPlayer,
@@ -824,6 +832,9 @@ private fun ExpandedPlayerPage(
     onPlaybackSpeedClick: () -> Unit = {},
     chapterProgressEnabled: Boolean = true,
     onChapterProgressChange: (Boolean) -> Unit = {},
+    /** The server playlog, shown as the queue panel's second page. */
+    playbackHistory: DataState<List<AppMediaItem>> = DataState.Loading(),
+    onPlayHistoryItem: (AppMediaItem) -> Unit = {},
     timelineEndLabel: TimelineEndLabel = TimelineEndLabel.DURATION,
     onTimelineEndLabelChange: (TimelineEndLabel) -> Unit = {},
     waveform: List<Float>? = null,
@@ -1077,14 +1088,8 @@ private fun ExpandedPlayerPage(
 
                     if (!showSideQueue) {
                         CollapsibleQueue(
-                            history = playbackHistoryState,
-                            onPlayHistory = { item ->
-                                homeScreenViewModel.playOnQueue(
-                                    player.playerId,
-                                    item,
-                                    PlayMode(QueueOption.REPLACE),
-                                )
-                            },
+                            history = playbackHistory,
+                            onPlayHistory = onPlayHistoryItem,
                             onAddToPlaylist = onAddToPlaylist,
                             onStartEndlessMix = onStartEndlessMix,
                             modifier = Modifier
