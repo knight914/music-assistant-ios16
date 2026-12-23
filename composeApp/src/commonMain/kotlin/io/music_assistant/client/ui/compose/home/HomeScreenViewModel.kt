@@ -468,7 +468,11 @@ class HomeScreenViewModel(
         }
     }
 
-    /** First page of the server playlog; the row's "View all" opens the same list, as a screen. */
+    /**
+     * The playlog answers item *mappings* (id/provider/name/image — no artists), so every entry
+     * is resolved to its full item before the row renders it: the row then shows the artist the
+     * same way the queue rows do. A failed resolution keeps the mapping, which still plays.
+     */
     private suspend fun loadPlaybackHistory() {
         val result = mediaItemRepository.fetchMediaItems(
             Request("music/recently_played_items", buildJsonObject {
@@ -477,14 +481,26 @@ class HomeScreenViewModel(
                 put("fully_played_only", JsonPrimitive(false))
             }),
         )
-        result.fold(
-            onSuccess = { items -> _playbackHistory.value = DataState.Data(items) },
-            onFailure = { error ->
-                if (error is CancellationException) throw error
-                Logger.w("Failed loading playback history: $error")
-                _playbackHistory.value = DataState.Error()
-            },
-        )
+        val mappings = result.getOrElse { error ->
+            if (error is CancellationException) throw error
+            Logger.w("Failed loading playback history: $error")
+            _playbackHistory.value = DataState.Error()
+            return
+        }
+        val resolved = kotlinx.coroutines.coroutineScope {
+            mappings.map { item ->
+                kotlinx.coroutines.async {
+                    val uri = item.uri ?: return@async item
+                    mediaItemRepository.fetchMediaItems(
+                        Request(
+                            command = APICommands.MUSIC_ITEM_BY_URI,
+                            args = buildJsonObject { put("uri", JsonPrimitive(uri)) },
+                        ),
+                    ).getOrNull()?.firstOrNull() ?: item
+                }
+            }.map { it.await() }
+        }
+        _playbackHistory.value = DataState.Data(resolved)
     }
 
     /** First page of liked tracks; the row's "View all" pages the whole collection separately. */
