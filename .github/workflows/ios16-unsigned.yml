@@ -25,6 +25,7 @@ on:
       - feat/official-base-136-20261222
       - feat/official-base-137-20261222
       - feat/official-base-138-20261222
+      - feat/official-base-139-20261222
 
 permissions:
   contents: read

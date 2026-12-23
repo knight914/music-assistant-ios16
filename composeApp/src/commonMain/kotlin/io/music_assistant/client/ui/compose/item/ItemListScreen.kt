@@ -8,14 +8,18 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.music_assistant.client.data.model.client.QueueOption
+import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.data.model.client.MediaType
 import io.music_assistant.client.data.model.client.SubItemContext
 import io.music_assistant.client.data.model.client.items.AppMediaItem
+import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.items.AlbumSubtitle
 import io.music_assistant.client.ui.compose.common.items.ItemSelection
 import io.music_assistant.client.ui.compose.common.items.ItemSortChip
@@ -29,6 +33,7 @@ import io.music_assistant.client.ui.compose.nav.TopBarLayout
 import io.music_assistant.client.ui.compose.nav.TwoRowTopAppBar
 import io.music_assistant.client.ui.compose.search.SearchInput
 import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.action_play_all
 import musicassistantclient.composeapp.generated.resources.cd_close
 import musicassistantclient.composeapp.generated.resources.cd_find_in_list
 import musicassistantclient.composeapp.generated.resources.common_back
@@ -81,6 +86,22 @@ fun ItemListScreen(
                     }
                 },
                 actions = {
+                    // Play all: the list is already the collection the user opened, so it plays as
+                    // one ordered queue. Hidden for non-track lists (nothing to play in order).
+                    if (mediaType == MediaType.TRACK) {
+                        val playable = (state.items as? DataState.Data)?.data.orEmpty()
+                        TextButton(
+                            enabled = playable.isNotEmpty(),
+                            onClick = {
+                                actionsViewModel.onPlayItemsClick(
+                                    playable,
+                                    PlayMode(QueueOption.REPLACE),
+                                )
+                            },
+                        ) {
+                            Text(stringResource(Res.string.action_play_all))
+                        }
+                    }
                     IconButton(onClick = { itemListViewModel.filter(if (query == null) "" else null) }) {
                         if (query == null) {
                             Icon(Icons.Default.Search, stringResource(Res.string.cd_find_in_list))
