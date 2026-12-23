@@ -66,6 +66,9 @@
   <string name="action_view_all">View all</string>
   <string name="liked_music">Liked music</string>
   <string name="playback_history">Playback history</string>
+  <string name="history_empty">No playback history yet</string>
+  <string name="history_unavailable">Playback history is unavailable</string>
+  <string name="history_loading">Loading playback history…</string>
   <string name="add_by_url_name_label">Name</string>
   <string name="add_by_url_radio_title">Add radio by URL</string>
   <string name="add_by_url_track_title">Add track by URL</string>

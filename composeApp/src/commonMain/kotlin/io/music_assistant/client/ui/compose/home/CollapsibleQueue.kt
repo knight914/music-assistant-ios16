@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -110,6 +111,10 @@ import musicassistantclient.composeapp.generated.resources.queue_cannot_play
 import musicassistantclient.composeapp.generated.resources.queue_empty
 import musicassistantclient.composeapp.generated.resources.queue_ended
 import musicassistantclient.composeapp.generated.resources.queue_error
+import musicassistantclient.composeapp.generated.resources.playback_history
+import musicassistantclient.composeapp.generated.resources.history_loading
+import musicassistantclient.composeapp.generated.resources.history_unavailable
+import musicassistantclient.composeapp.generated.resources.history_empty
 import musicassistantclient.composeapp.generated.resources.queue_label
 import musicassistantclient.composeapp.generated.resources.queue_label_with_position
 import musicassistantclient.composeapp.generated.resources.queue_loading
@@ -156,6 +161,9 @@ fun CollapsibleQueue(
     repeatLocksAutoplay: Boolean = false,
     /** Opens a container of the "Playing from" bar. */
     onOpenItem: (AppMediaItem) -> Unit = {},
+    /** The server playlog: the second page of the expanded panel; null keeps the single queue. */
+    history: DataState<List<AppMediaItem>>? = null,
+    onPlayHistory: ((AppMediaItem) -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
@@ -201,6 +209,34 @@ fun CollapsibleQueue(
         }
 
         if (isQueueExpanded) {
+            // Two pages: the playing queue, and the server playlog (B117 kept the playlog in a
+            // sheet; here it sits beside the queue it continues from).
+            var queuePage by remember { mutableStateOf(0) }
+            if (history != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = queuePage == 0,
+                        onClick = { queuePage = 0 },
+                        label = { Text(stringResource(Res.string.queue_label)) },
+                    )
+                    FilterChip(
+                        selected = queuePage == 1,
+                        onClick = { queuePage = 1 },
+                        label = { Text(stringResource(Res.string.playback_history)) },
+                    )
+                }
+            }
+            if (queuePage == 1 && history != null) {
+                PlaybackHistoryPage(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    state = history,
+                    contentPadding = contentPadding,
+                    onPlay = onPlayHistory,
+                )
+            } else {
             Queue(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 queue = queue,
@@ -218,6 +254,66 @@ fun CollapsibleQueue(
                 repeatLocksAutoplay = repeatLocksAutoplay,
                 onOpenItem = onOpenItem,
             )
+            }
+        }
+    }
+}
+
+/**
+ * The playlog page of the queue panel: newest first, tap to play now. Rows carry no menus — the
+ * full history screen (Discover row "View all") is where queueing and multi-select live.
+ */
+@Composable
+private fun PlaybackHistoryPage(
+    modifier: Modifier = Modifier,
+    state: DataState<List<AppMediaItem>>,
+    contentPadding: PaddingValues,
+    onPlay: ((AppMediaItem) -> Unit)?,
+) {
+    val items = state.dataOrNull.orEmpty()
+    val message: String? = when {
+        state is DataState.Loading -> stringResource(Res.string.history_loading)
+        state is DataState.Error -> stringResource(Res.string.history_unavailable)
+        items.isEmpty() -> stringResource(Res.string.history_empty)
+        else -> null
+    }
+    if (message != null) {
+        Box(modifier = modifier.padding(contentPadding), contentAlignment = Alignment.Center) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = contentPadding,
+    ) {
+        items(items, key = { "${it.provider}/${it.itemId}" }) { item ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = onPlay != null) { onPlay?.invoke(item) }
+                    .padding(vertical = 10.dp),
+            ) {
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                item.subtitle?.takeIf { it.isNotBlank() }?.let { subtitle ->
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }

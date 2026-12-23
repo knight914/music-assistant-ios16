@@ -65,6 +65,9 @@
   <string name="action_view_all">查看全部</string>
   <string name="liked_music">我喜欢的音乐</string>
   <string name="playback_history">播放历史</string>
+  <string name="history_empty">还没有播放记录</string>
+  <string name="history_unavailable">播放历史暂不可用</string>
+  <string name="history_loading">正在加载播放历史…</string>
   <string name="add_by_url_name_label">名称</string>
   <string name="add_by_url_radio_title">通过网址添加电台</string>
   <string name="add_by_url_track_title">通过网址添加曲目</string>

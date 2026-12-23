@@ -589,6 +589,9 @@ fun PlayersPager(
                         // buffer indicator enabled; remote players / disabled → null (no segment).
                         val showBufferViz by homeScreenViewModel.showBufferVisualization
                             .collectAsStateWithLifecycle()
+                        // The playlog page of the queue panel; loaded with the home page.
+                        val playbackHistoryState by homeScreenViewModel.playbackHistory
+                            .collectAsStateWithLifecycle()
                         val bufferedAheadSecFlow = remember(queueId, player.isLocal, showBufferViz) {
                             if (player.isLocal && showBufferViz) {
                                 homeScreenViewModel.observeLocalBufferedSeconds()
@@ -1074,6 +1077,14 @@ private fun ExpandedPlayerPage(
 
                     if (!showSideQueue) {
                         CollapsibleQueue(
+                            history = playbackHistoryState,
+                            onPlayHistory = { item ->
+                                homeScreenViewModel.playOnQueue(
+                                    player.playerId,
+                                    item,
+                                    PlayMode(QueueOption.REPLACE),
+                                )
+                            },
                             onAddToPlaylist = onAddToPlaylist,
                             onStartEndlessMix = onStartEndlessMix,
                             modifier = Modifier
